@@ -1,6 +1,6 @@
 # appli_dev_mobile
 
-A new Flutter project.
+Le projet de fou de Serious Game pour le C, genre tro bi1 tu sé afichai 1 png su 1 aicren
 
 ## Getting Started
 
