@@ -1,6 +1,6 @@
 # appli_dev_mobile
 
-Le projet de fou de Serious Game pour le C, genre tro bi1 tu sé afichai 1 png su 1 aicren
+Le praujait deu phou deu Sairaouz Géme pou le C, jenr tro bi1 tu sé afichai 1 png su 1 aicren
 
 ## Getting Started
 
