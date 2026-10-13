@@ -1,99 +1,32 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-import 'game_page.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'noyau/navigation/routeur.dart';
 
 void main() {
-  runApp(const MachineApp());
+  // Lance l'application
+  runApp(const ProviderScope(child: JeuAsymetriqueApp()));
 }
 
-class MachineApp extends StatelessWidget {
-  const MachineApp({super.key});
+class JeuAsymetriqueApp extends StatelessWidget {
+  const JeuAsymetriqueApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
+    return MaterialApp.router(
+      title: 'Protocole Temporel',
+      // Retire le petit bandeau "DEBUG" en haut à droite
+      debugShowCheckedModeBanner: false, 
+      
+      // Configuration d'un thème global pour le jeu
       theme: ThemeData(
+        brightness: Brightness.dark, // Thème sombre par défaut
+        scaffoldBackgroundColor: const Color(0xFF121212), // Gris très foncé
+        colorSchemeSeed: Colors.blue, // Couleur d'accentuation de base
         useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFC47B42),
-          brightness: Brightness.dark,
-        ),
-        scaffoldBackgroundColor: const Color(0xFF1C2521),
+        fontFamily: 'Courier', // Optionnel : une police style terminal donne un super effet !
       ),
-      home: const MainMenu(),
-    );
-  }
-}
-
-class MainMenu extends StatelessWidget {
-  const MainMenu({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Le jeu',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: const Color(0xFFE8DCC3),
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    height: 320,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF303A34),
-                      border: Border.all(color: const Color(0xFF687268)),
-                    ),
-                    child: Image.asset(
-                      'assets/images/machine_passe.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const GamePage(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Jouer'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: SystemNavigator.pop,
-                      icon: const Icon(Icons.exit_to_app),
-                      label: const Text('Quitter le jeu'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      // C'est ici que la magie opère : on définit notre écran comme page d'accueil
+      routerConfig: configurationRouteur, // Utilisation du routeur pour gérer la navigation
     );
   }
 }
