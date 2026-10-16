@@ -10,23 +10,6 @@ class EcranMachinePasse extends ConsumerStatefulWidget {
 
 class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   // État local pour savoir si un bouton spécifique est activé
-  bool _grosBoutonOrangeActif = false;
-  List<bool> _interrupteursCarres = List.generate(4, (index) => false);
-
-  void _clicGrosBouton() {
-    setState(() {
-      _grosBoutonOrangeActif = !_grosBoutonOrangeActif;
-    });
-    debugPrint("Gros bouton actionné ! État: $_grosBoutonOrangeActif");
-  }
-
-  void _clicInterrupteurCarre(int index) {
-    setState(() {
-      _interrupteursCarres[index] = !_interrupteursCarres[index];
-    });
-    debugPrint("Interrupteur ${index + 1} actionné !");
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -67,47 +50,6 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
                 ),
               ),
 
-              // 3. ZONE CLIQUABLE : Le gros bouton orange en haut à droite
-              Positioned(
-                top: 50,    // À ajuster selon l'image
-                right: 50,  // À ajuster selon l'image
-                width: 80,
-                height: 80,
-                child: _ZoneInteractive(
-                  auClic: _clicGrosBouton,
-                  // Mets a 'true' pour voir le carré rouge et ajuster tes coordonnées, 
-                  // puis 'false' une fois bien placé.
-                  modeDebug: true, 
-                  // On peut même ajouter une icone par dessus si le bouton est actif
-                  child: _grosBoutonOrangeActif 
-                      ? Icon(Icons.check_circle, color: Colors.greenAccent.withOpacity(0.8), size: 60)
-                      : null,
-                ),
-              ),
-
-              // 4. ZONES CLIQUABLES : La rangée de 4 interrupteurs gris
-              Positioned(
-                top: 350,   // À ajuster
-                left: 150,  // À ajuster
-                width: 250,
-                height: 60,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(4, (index) {
-                    return SizedBox(
-                      width: 50,
-                      height: 60,
-                      child: _ZoneInteractive(
-                        auClic: () => _clicInterrupteurCarre(index),
-                        modeDebug: true,
-                        child: _interrupteursCarres[index]
-                            ? Container(color: Colors.green.withOpacity(0.4))
-                            : null,
-                      ),
-                    );
-                  }),
-                ),
-              ),
             ],
           ),
         ),
