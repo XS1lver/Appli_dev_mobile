@@ -10,49 +10,73 @@ class EcranMachineFutur extends ConsumerStatefulWidget {
 
 class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
   // État local pour savoir si un bouton spécifique est activé
+
+  void _zoomerSurPanneau(Widget ecranPanneau) {
+    // Utilisation du Navigator classique pour avoir un bouton "Retour" natif
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => ecranPanneau),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(
-        // AspectRatio permet de garder les proportions de ton image
-        // (Ajuste le ratio selon les dimensions réelles de image_72133a.png)
-        child: AspectRatio(
-          aspectRatio: 2 / 3, 
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // 1. L'IMAGE DE FOND
-              Image.asset(
-                'assets/images/machine_futur.png',
-                fit: BoxFit.contain,
-              ),
-              
-              // 2. L'ÉCRAN DE DIAGNOSTIC (Superposé sur l'écran noir de l'image)
-              Positioned(
-                top: MediaQuery.of(context).size.height * 0.1, // Coordonnées à ajuster en tatonnant
-                left: MediaQuery.of(context).size.width * 0.2,
-                width: 250,
-                height: 200,
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'ERR_CODE: 404',
-                      style: TextStyle(
-                        color: Colors.redAccent,
-                        fontSize: 24,
-                        fontFamily: 'Courier',
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+      body: LayoutBuilder(
+        builder: (context, constraints) => Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/machine_futur_eloignee_v2.png',
+              fit: BoxFit.fill,
+            ),
+            Positioned(
+              left: constraints.maxWidth * 0.28,
+              top: constraints.maxHeight * 0.31,
+              width: constraints.maxWidth * 0.44,
+              height: constraints.maxHeight * 0.35,
+              child: Semantics(
+                button: true,
+                label: 'Zoomer sur la machine',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _zoomerSurPanneau(const _EcranZoomMachine()),
+                  child: const SizedBox.expand(),
                 ),
               ),
-
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _EcranZoomMachine extends StatelessWidget {
+  const _EcranZoomMachine();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/images/machine_futur.png',
+            fit: BoxFit.contain,
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                tooltip: 'Retour',
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
