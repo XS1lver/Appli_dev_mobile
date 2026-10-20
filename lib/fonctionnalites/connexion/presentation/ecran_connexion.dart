@@ -1,37 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../partage/modeles/gestionnaire_session.dart';
 
-class EcranConnexion extends ConsumerStatefulWidget {
+class EcranConnexion extends StatelessWidget {
   const EcranConnexion({super.key});
 
-  @override
-  ConsumerState<EcranConnexion> createState() => _EcranConnexionState();
-}
-class _EcranConnexionState extends ConsumerState<EcranConnexion> {
-  final _controleurCodeSession = TextEditingController();
-
-  @override
-  void dispose() {
-    _controleurCodeSession.dispose();
-    super.dispose();
-  }
-
-  void _rejoindreJeu(String role) {
-    final codeSession = _controleurCodeSession.text.trim();
-    
-    if (codeSession.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Veuillez entrer un code de session partagé')),
-      );
-      return;
-    }
-    
-    // 3. Sauvegarder dans Riverpod (ref est disponible dans un ConsumerState)
-    ref.read(fournisseurSession.notifier).rejoindreSession(codeSession, role);
-
-    // 4. Naviguer vers la bonne page avec GoRouter
+  void _rejoindreJeu(BuildContext context, String role) {
+    // Navigation directe vers l'interface correspondante
     if (role == 'passe') {
       context.go('/passe');
     } else {
@@ -43,13 +17,13 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Center(
-        child: SingleChildScrollView( // Prévient les erreurs de dépassement avec le clavier
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(32.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Text(
-                'PROTOCOLE DE SYNCHRONISATION',
+                'PROTOCOLE D\'INITIALISATION',
                 style: TextStyle(
                   fontSize: 28, 
                   fontWeight: FontWeight.bold,
@@ -57,22 +31,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 48),
-              
-              // Champ de saisie pour la session
-              SizedBox(
-                width: 320,
-                child: TextField(
-                  controller: _controleurCodeSession,
-                  textAlign: TextAlign.center,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: 'Code de la session',
-                    prefixIcon: Icon(Icons.hub),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 64), // Espace agrandi suite au retrait du champ texte
               
               const Text(
                 'SÉLECTIONNEZ VOTRE VECTEUR TEMPOREL :',
@@ -91,14 +50,14 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                     sousTitre: 'L\'Exécutant',
                     icone: Icons.build,
                     couleur: Colors.orange.shade700,
-                    auClic: () => _rejoindreJeu('passe'),
+                    auClic: () => _rejoindreJeu(context, 'passe'),
                   ),
                   _BoutonRole(
                     titre: 'LE FUTUR',
                     sousTitre: 'Le Stratège',
                     icone: Icons.memory,
                     couleur: Colors.blue.shade700,
-                    auClic: () => _rejoindreJeu('futur'),
+                    auClic: () => _rejoindreJeu(context, 'futur'),
                   ),
                 ],
               ),

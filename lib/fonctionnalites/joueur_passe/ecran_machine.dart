@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'panneau_superieur.dart';
+import 'panneau_inferieur.dart';
 
 class EcranMachinePasse extends ConsumerStatefulWidget {
   const EcranMachinePasse({super.key});
@@ -9,48 +11,59 @@ class EcranMachinePasse extends ConsumerStatefulWidget {
 }
 
 class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
-  // État local pour savoir si un bouton spécifique est activé
+  void _zoomerSurPanneau(Widget ecranPanneau) {
+    // Utilisation du Navigator classique pour avoir un bouton "Retour" natif
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => ecranPanneau),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Center(
-        // AspectRatio permet de garder les proportions de ton image
-        // (Ajuste le ratio selon les dimensions réelles de image_72133a.png)
         child: AspectRatio(
-          aspectRatio: 2 / 3, 
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // 1. L'IMAGE DE FOND
-              Image.asset(
-                'assets/images/machine_passe.png',
-                fit: BoxFit.contain,
-              ),
-              
-              // 2. L'ÉCRAN DE DIAGNOSTIC (Superposé sur l'écran noir de l'image)
-              Positioned(
-                top: MediaQuery.of(context).size.height * 0.1, // Coordonnées à ajuster en tatonnant
-                left: MediaQuery.of(context).size.width * 0.2,
-                width: 250,
-                height: 200,
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'ERR_CODE: 404',
-                      style: TextStyle(
-                        color: Colors.redAccent,
-                        fontSize: 24,
-                        fontFamily: 'Courier',
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          aspectRatio: 2 / 3,
+          child: LayoutBuilder(
+            builder: (context, contraintes) {
+              final largeurImage = contraintes.maxWidth;
+              final hauteurImage = contraintes.maxHeight;
 
-            ],
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'assets/images/machine_passe.png',
+                    fit: BoxFit.contain,
+                  ),
+                  
+                  // ZONE DE ZOOM 1 : Le haut de la machine (Écran + Boutons oranges)
+                  Positioned(
+                    left: largeurImage * 0.1,
+                    top: hauteurImage * 0.05,
+                    width: largeurImage * 0.8,
+                    height: hauteurImage * 0.35,
+                    child: ZoneInteractive(
+                      auClic: () => _zoomerSurPanneau(const PanneauSuperieur()),
+                      modeDebug: false, // Passe à true pour ajuster la zone
+                    ),
+                  ),
+
+                  // ZONE DE ZOOM 2 : Le bas de la machine (Interrupteurs)
+                  Positioned(
+                    left: largeurImage * 0.1,
+                    top: hauteurImage * 0.45,
+                    width: largeurImage * 0.8,
+                    height: hauteurImage * 0.45,
+                    child: ZoneInteractive(
+                      auClic: () => _zoomerSurPanneau(const PanneauInferieur()),
+                      modeDebug: false,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -58,13 +71,14 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   }
 }
 
-/// Widget réutilisable pour créer des zones transparentes cliquables
-class _ZoneInteractive extends StatelessWidget {
+/// Widget réutilisable exporté pour tous les panneaux
+class ZoneInteractive extends StatelessWidget {
   final VoidCallback auClic;
   final bool modeDebug;
   final Widget? child;
 
-  const _ZoneInteractive({
+  const ZoneInteractive({
+    super.key,
     required this.auClic,
     this.modeDebug = false,
     this.child,
@@ -75,8 +89,6 @@ class _ZoneInteractive extends StatelessWidget {
     return GestureDetector(
       onTap: auClic,
       child: Container(
-        // En mode debug, on met un fond rouge semi-transparent pour bien voir où on place la zone.
-        // Sinon, c'est totalement transparent.
         color: modeDebug ? Colors.red.withOpacity(0.4) : Colors.transparent,
         child: child,
       ),
