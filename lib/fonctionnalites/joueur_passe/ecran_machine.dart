@@ -12,7 +12,6 @@ class EcranMachinePasse extends ConsumerStatefulWidget {
 
 class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   void _zoomerSurPanneau(Widget ecranPanneau) {
-    // Utilisation du Navigator classique pour avoir un bouton "Retour" natif
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => ecranPanneau),
     );
@@ -22,9 +21,16 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
+      // Ajout d'une AppBar transparente pour avoir le bouton "Retour" vers la salle
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white, size: 32),
+      ),
+      extendBodyBehindAppBar: true,
       body: Center(
         child: AspectRatio(
-          aspectRatio: 2 / 3,
+          aspectRatio: 2 / 3, 
           child: LayoutBuilder(
             builder: (context, contraintes) {
               final largeurImage = contraintes.maxWidth;
@@ -33,12 +39,13 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
               return Stack(
                 fit: StackFit.expand,
                 children: [
+                  // L'IMAGE RAPPROCHÉE (L'étape intermédiaire)
                   Image.asset(
                     'assets/images/machine_passe.png',
-                    fit: BoxFit.contain,
+                    fit: BoxFit.contain, // ou fill
                   ),
                   
-                  // ZONE DE ZOOM 1 : Le haut de la machine (Écran + Boutons oranges)
+                  // ZONE DE ZOOM 1 : Le haut de la machine
                   Positioned(
                     left: largeurImage * 0.1,
                     top: hauteurImage * 0.05,
@@ -46,11 +53,11 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
                     height: hauteurImage * 0.35,
                     child: ZoneInteractive(
                       auClic: () => _zoomerSurPanneau(const PanneauSuperieur()),
-                      modeDebug: false, // Passe à true pour ajuster la zone
+                      modeDebug: false,
                     ),
                   ),
 
-                  // ZONE DE ZOOM 2 : Le bas de la machine (Interrupteurs)
+                  // ZONE DE ZOOM 2 : Le bas de la machine
                   Positioned(
                     left: largeurImage * 0.1,
                     top: hauteurImage * 0.45,
