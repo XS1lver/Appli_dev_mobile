@@ -27,7 +27,7 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
           fit: StackFit.expand,
           children: [
             Image.asset(
-              'assets/images/machine_futur_eloignee_v2.png',
+              'assets/images/futur/machine_futur_eloignee_v2.png',
               fit: BoxFit.fill,
             ),
             Positioned(
@@ -52,31 +52,148 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
   }
 }
 
-class _EcranZoomMachine extends StatelessWidget {
+class _EcranZoomMachine extends StatefulWidget {
   const _EcranZoomMachine();
+
+  @override
+  State<_EcranZoomMachine> createState() => _EcranZoomMachineState();
+}
+
+class _EcranZoomMachineState extends State<_EcranZoomMachine> {
+  static const double _imageWidth = 821;
+  static const double _imageHeight = 1915;
+  static const Color _bleuEcran = Color(0xFF35D8F2);
+
+  static const List<String> _pages = [
+    'Mettez la machine sous tension avec le bouton supérieur.',
+    'Patientez pendant le contrôle et l’initialisation des systèmes.',
+    'La machine est prête. Suivez les instructions affichées à l’écran.',
+  ];
+
+  int _page = 0;
+
+  void _changerPage(int direction) {
+    setState(() {
+      _page = (_page + direction).clamp(0, _pages.length - 1);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/machine_futur.png',
-            fit: BoxFit.contain,
-          ),
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: IconButton(
-                tooltip: 'Retour',
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final imageScale = (constraints.maxWidth / _imageWidth).clamp(
+            0.0,
+            constraints.maxHeight / _imageHeight,
+          );
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: Transform.scale(
+                  scale: 1.4,
+                  child: SizedBox(
+                    width: _imageWidth * imageScale,
+                    height: _imageHeight * imageScale,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          'assets/images/futur/zoom_superieur.png',
+                          fit: BoxFit.fill,
+                        ),
+                        Positioned(
+                          left: 327 * imageScale,
+                          top: 850 * imageScale,
+                          width: 313 * imageScale,
+                          height: 214 * imageScale,
+                          child: Padding(
+                            padding: EdgeInsets.all(14 * imageScale),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'manuel de démarrage',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: _bleuEcran,
+                                    fontSize: 16 * imageScale,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(height: 10 * imageScale),
+                                Text(
+                                  'PAGE ${_page + 1} / ${_pages.length}',
+                                  style: TextStyle(
+                                    color: _bleuEcran.withValues(alpha: 0.75),
+                                    fontSize: 10 * imageScale,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                SizedBox(height: 8 * imageScale),
+                                Expanded(
+                                  child: Text(
+                                    _pages[_page],
+                                    style: TextStyle(
+                                      color: _bleuEcran,
+                                      fontSize: 13 * imageScale,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 205 * imageScale,
+                          top: 860 * imageScale,
+                          width: 75 * imageScale,
+                          height: 82 * imageScale,
+                          child: Semantics(
+                            button: true,
+                            label: 'Page précédente du manuel',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _changerPage(-1),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 205 * imageScale,
+                          top: 978 * imageScale,
+                          width: 75 * imageScale,
+                          height: 82 * imageScale,
+                          child: Semantics(
+                            button: true,
+                            label: 'Page suivante du manuel',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _changerPage(1),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ],
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: IconButton(
+                    tooltip: 'Retour',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
