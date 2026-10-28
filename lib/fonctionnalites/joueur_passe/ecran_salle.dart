@@ -19,7 +19,7 @@ class EcranSalle extends StatelessWidget {
               children: [
                 // L'IMAGE DE LA SALLE COMPLÈTE
                 Image.asset(
-                  'assets/images/machine_passe_eloignee.jpeg',
+                  'assets/images/passe/machine_passe_eloignee.jpeg',
                   fit: BoxFit.cover, // Ajuste selon tes besoins (cover ou contain)
                 ),
                 

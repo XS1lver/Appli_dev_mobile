@@ -31,10 +31,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       extendBodyBehindAppBar: true, // L'image passe sous l'AppBar
-      body: Center(
-        child: AspectRatio(
-          aspectRatio: 1.0, // Image presque carrée
-          child: LayoutBuilder(
+      body: LayoutBuilder(
             builder: (context, contraintes) {
               final w = contraintes.maxWidth;
               final h = contraintes.maxHeight;
@@ -43,14 +40,14 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(
-                    'assets/images/machine_passe_haut_zoom.jpg',
+                    'assets/images/passe/machine_passe_zoom_haut_v2.png',
                     fit: BoxFit.contain,
                   ),
                   
                   // L'ÉCRAN DE DIAGNOSTIC
                   Positioned(
-                    left: w * 0.1,
-                    top: h * 0.25,
+                    left: w * 0.2,
+                    top: h * 0.2,
                     width: w * 0.5,
                     height: h * 0.6,
                     child: const Center(
@@ -69,9 +66,9 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                   // BOUTON ORANGE HAUT
                   Positioned(
                     left: w * 0.72,
-                    top: h * 0.22,
-                    width: w * 0.22,
-                    height: h * 0.22,
+                    top: h * 0.36,
+                    width: w * 0.2,
+                    height: h * 0.10,
                     child: ZoneInteractive(
                       auClic: _clicBoutonHaut,
                       modeDebug: true, // À calibrer
@@ -84,9 +81,9 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                   // BOUTON ORANGE BAS
                   Positioned(
                     left: w * 0.72,
-                    top: h * 0.52,
-                    width: w * 0.22,
-                    height: h * 0.22,
+                    top: h * 0.47,
+                    width: w * 0.2,
+                    height: h * 0.10,
                     child: ZoneInteractive(
                       auClic: _clicBoutonBas,
                       modeDebug: true, // À calibrer
@@ -99,8 +96,6 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
               );
             },
           ),
-        ),
-      ),
-    );
+        );
   }
 }

@@ -28,21 +28,18 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
         iconTheme: const IconThemeData(color: Colors.white, size: 32),
       ),
       extendBodyBehindAppBar: true,
-      body: Center(
-        child: AspectRatio(
-          aspectRatio: 2 / 3, 
-          child: LayoutBuilder(
-            builder: (context, contraintes) {
-              final largeurImage = contraintes.maxWidth;
-              final hauteurImage = contraintes.maxHeight;
+      body: LayoutBuilder(
+        builder: (context, contraintes) {
+          final largeurImage = contraintes.maxWidth;
+          final hauteurImage = contraintes.maxHeight;
 
-              return Stack(
-                fit: StackFit.expand,
-                children: [
+          return Stack(
+            fit: StackFit.expand,
+            children: [
                   // L'IMAGE RAPPROCHÉE (L'étape intermédiaire)
                   Image.asset(
-                    'assets/images/machine_passe.png',
-                    fit: BoxFit.contain, // ou fill
+                    'assets/images/passe/machine_passe_v2.png',
+                    fit: BoxFit.fill, // ou fill 
                   ),
                   
                   // ZONE DE ZOOM 1 : Le haut de la machine
@@ -68,11 +65,9 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
                       modeDebug: false,
                     ),
                   ),
-                ],
-              );
-            },
-          ),
-        ),
+            ],
+          );
+        },
       ),
     );
   }
