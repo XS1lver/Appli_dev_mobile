@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'ecran_machine.dart'; // Pour importer ZoneInteractive
+
+import '../../partage/modeles/scenario_demarrage.dart';
 
 class PanneauSuperieur extends ConsumerStatefulWidget {
   const PanneauSuperieur({super.key});
@@ -10,19 +11,10 @@ class PanneauSuperieur extends ConsumerStatefulWidget {
 }
 
 class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
-  bool _boutonHautActif = false;
-  bool _boutonBasActif = false;
-
-  void _clicBoutonHaut() {
-    setState(() => _boutonHautActif = !_boutonHautActif);
-  }
-
-  void _clicBoutonBas() {
-    setState(() => _boutonBasActif = !_boutonBasActif);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final scenario = ref.watch(scenarioDemarrageProvider);
+
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -32,70 +24,101 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
       ),
       extendBodyBehindAppBar: true, // L'image passe sous l'AppBar
       body: LayoutBuilder(
-            builder: (context, contraintes) {
-              final w = contraintes.maxWidth;
-              final h = contraintes.maxHeight;
+        builder: (context, contraintes) {
+          return Center(
+            child: Stack(
+              children: [
+                Image.asset(
+                  'assets/images/passe/machine_passe_zoom_haut_v2.png',
+                  fit: BoxFit.contain,
+                ),
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, imageContraintes) {
+                      final largeurImage = imageContraintes.maxWidth;
+                      final hauteurImage = imageContraintes.maxHeight;
+                      final echelle = largeurImage / 941;
 
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(
-                    'assets/images/passe/machine_passe_zoom_haut_v2.png',
-                    fit: BoxFit.contain,
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Positioned(
+                            left: largeurImage * 0.15,
+                            top: hauteurImage * 0.35,
+                            width: largeurImage * 0.515,
+                            height: hauteurImage * 0.265,
+                            child: Padding(
+                              padding: EdgeInsets.all(14 * echelle),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'DIAGNOSTIC M-04',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: const Color(0xFF35D8F2),
+                                      fontSize: 25 * echelle,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(height: 8 * echelle),
+                                  Text(
+                                    scenario.code,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: scenario.code.startsWith('ERR-')
+                                          ? Colors.redAccent
+                                          : const Color(0xFF35D8F2),
+                                      fontSize: 31 * echelle,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(height: 6 * echelle),
+                                  Expanded(
+                                    child: Text(
+                                      scenario.message,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: const Color(0xFF35D8F2),
+                                        fontSize: 23 * echelle,
+                                        height: 1.15,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${scenario.etape}/6  •  ERREURS ${scenario.nombreErreurs}',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: const Color(0xFF35D8F2)
+                                          .withValues(alpha: 0.75),
+                                      fontSize: 18 * echelle,
+                                    ),
+                                  ),
+                                  Text(
+                                    scenario.dernierEvenement,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: const Color(0xFF35D8F2)
+                                          .withValues(alpha: 0.75),
+                                      fontSize: 15 * echelle,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                  
-                  // L'ÉCRAN DE DIAGNOSTIC
-                  Positioned(
-                    left: w * 0.2,
-                    top: h * 0.2,
-                    width: w * 0.5,
-                    height: h * 0.6,
-                    child: const Center(
-                      child: Text(
-                        'ERR_CODE: 404',
-                        style: TextStyle(
-                          color: Colors.redAccent,
-                          fontSize: 28,
-                          fontFamily: 'Courier',
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // BOUTON ORANGE HAUT
-                  Positioned(
-                    left: w * 0.72,
-                    top: h * 0.36,
-                    width: w * 0.2,
-                    height: h * 0.10,
-                    child: ZoneInteractive(
-                      auClic: _clicBoutonHaut,
-                      modeDebug: true, // À calibrer
-                      child: _boutonHautActif 
-                          ? const Icon(Icons.power_settings_new, color: Colors.greenAccent, size: 40)
-                          : null,
-                    ),
-                  ),
-
-                  // BOUTON ORANGE BAS
-                  Positioned(
-                    left: w * 0.72,
-                    top: h * 0.47,
-                    width: w * 0.2,
-                    height: h * 0.10,
-                    child: ZoneInteractive(
-                      auClic: _clicBoutonBas,
-                      modeDebug: true, // À calibrer
-                      child: _boutonBasActif 
-                          ? const Icon(Icons.power_settings_new, color: Colors.greenAccent, size: 40)
-                          : null,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        );
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 }

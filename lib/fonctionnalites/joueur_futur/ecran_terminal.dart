@@ -13,9 +13,8 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
 
   void _zoomerSurPanneau(Widget ecranPanneau) {
     // Utilisation du Navigator classique pour avoir un bouton "Retour" natif
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => ecranPanneau),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (context) => ecranPanneau));
   }
 
   @override
@@ -64,65 +63,13 @@ class _EcranZoomMachineState extends State<_EcranZoomMachine> {
   static const double _imageHeight = 1915;
   static const Color _bleuEcran = Color(0xFF35D8F2);
 
-  
-
-static const List<String> _pages = [
-  // PAGE 01
-  'UNITÉ M-04 — MANUEL DE SERVICE\nÉdition 1979-C. Document à accès progressif.',
-
-  // PAGE 02
-  'Abaissez les deux leviers gris et placez les molettes orange au repos.\nSignalez tout voyant déjà allumé.',
-
-  // PAGE 03
-  'Tournez la molette orange supérieure d’un quart de tour.\nCommuniquez le code affiché ou toute anomalie.',
-
-  // PAGE 04
-  'E-12 — Alimentation partielle. Relevez le levier droit, puis tournez la molette inférieure jusqu’à résistance.\nCommuniquez le nouveau code.',
-
-  // PAGE 05
-  'ÉCRAN NOIR — Ramenez la molette supérieure au repos et attendez cinq secondes.\nReprenez page 03.',
-
-  // PAGE 06
-  'VOYANT ROUGE — Abaissez les deux leviers et attendez l’extinction du voyant.\nReprenez page 02.',
-
-  // PAGE 07
-  'E-27 — Calibration requise. Pressez les quatre commandes rondes grises de gauche à droite.\nSignalez le résultat.',
-
-  // PAGE 08
-  'F-09 — Circuit secondaire instable. Ramenez la molette inférieure au repos.\nReprenez page 04.',
-
-  // PAGE 09
-  'VOYANT ORANGE CLIGNOTANT — Attendez trois secondes sans toucher aux commandes.\nReprenez page 07.',
-
-  // PAGE 10
-  'C-04 — Calibration validée. Pressez la première puis la dernière touche orange de la rangée centrale.\nSignalez le résultat.',
-
-  // PAGE 11
-  'ABSENCE DE SIGNAL — Relâchez les touches et patientez cinq secondes.\nReprenez page 10.',
-
-  // PAGE 12
-  'ALERTE RELAIS — Relâchez les commandes et abaissez le levier droit.\nReprenez page 05.',
-
-  // PAGE 13
-  'R-08 — Relais synchronisés. Pressez les deux touches aux extrémités de la rangée haute du clavier inférieur droit.\nCommuniquez le résultat.',
-
-  // PAGE 14
-  'VERROUILLAGE — Maintenez la touche inférieure gauche pendant trois secondes.\nReprenez page 13.',
-
-  // PAGE 15
-  'SURCHAUFFE — Cessez toute manipulation et attendez l’extinction des voyants.\nReprenez page 06.',
-
-  // PAGE 16
-  'S-00 — Synchronisation terminée. Pressez le petit bouton orange situé sous les molettes.\nCommuniquez le message affiché.',
-
-  // PAGE 17
-  'ERR-99 — Validation refusée. Relâchez le bouton et patientez cinq secondes.\nReprenez page 13.',
-
-  // PAGE 18
-  'UNITÉ M-04 OPÉRATIONNELLE.\nInitialisation terminée. La machine est prête.',
-];
-
-
+  static const List<String> _pages = [
+    'UNITÉ M-04 — MANUEL DE SERVICE\nProcédure locale de remise en route.',
+    '01 — ALIMENTATION\nSur le bord supérieur du panneau inférieur, activez les deux commandes de gauche à droite. L’écran de diagnostic est sur le panneau supérieur.',
+    '02 — CALIBRATION\nDans le bloc des six boutons carrés à gauche, activez la première puis la troisième molette de la rangée du haut.',
+    '03 — VALIDATION\nSur le clavier rectangulaire en bas à droite, activez la première puis la dernière touche de la rangée supérieure.',
+    'FIN DE PROCÉDURE\nLe code M-04 OK confirme le démarrage. Toute commande inattendue remet les commandes au repos : recommencez à la page 02.',
+  ];
 
   int _page = 0;
 
