@@ -12,6 +12,7 @@ class ScenarioDemarrageState {
   final String code;
   final String message;
   final String dernierEvenement;
+  final String? codeDeverrouillage; // Code à communiquer au futur quand une étape est validée
 
   const ScenarioDemarrageState({
     required this.boutonsActifs,
@@ -20,6 +21,7 @@ class ScenarioDemarrageState {
     required this.code,
     required this.message,
     required this.dernierEvenement,
+    this.codeDeverrouillage,
   });
 }
 
@@ -40,6 +42,16 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     'Calibration validée. Initialisation du clavier.',
     'Première touche reconnue. Confirmez à droite.',
     'Unité opérationnelle. Démarrage terminé.',
+  ];
+
+  /// Codes de déverrouillage que le passé communique au futur IRL.
+  /// Chaque étape validée révèle un code pour déverrouiller la page suivante du manuel.
+  /// Index 0 = code affiché quand l'étape 1 est validée → déverrouille la page 2 du futur, etc.
+  static const List<String> _codesDeverrouillage = [
+    '↑ ↑ ↓',       // Étape 1 validée → déverrouille page 2
+    '← → ←',       // Étape 2 validée → déverrouille page 3
+    '↓ ↑ ↓',       // Étape 3 validée → déverrouille page 4
+    '→ → ↑',       // Étape 4 validée → déverrouille page 5
   ];
 
   @override
@@ -123,6 +135,11 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
 
     if (index == _sequence[state.etape] && boutonsActifs[index]) {
       final etape = state.etape + 1;
+      // Si l'étape validée a un code de déverrouillage associé, l'inclure
+      final String? codeDeverrouillage =
+          state.etape < _codesDeverrouillage.length
+              ? _codesDeverrouillage[state.etape]
+              : null;
       state = ScenarioDemarrageState(
         boutonsActifs: boutonsActifs,
         etape: etape,
@@ -130,6 +147,7 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
         code: _codes[state.etape],
         message: _messages[state.etape],
         dernierEvenement: evenement,
+        codeDeverrouillage: codeDeverrouillage,
       );
       return;
     }

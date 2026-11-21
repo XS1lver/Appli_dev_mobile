@@ -95,16 +95,27 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                       fontSize: 18 * echelle,
                                     ),
                                   ),
-                                  Text(
-                                    scenario.dernierEvenement,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: const Color(0xFF35D8F2)
-                                          .withValues(alpha: 0.75),
-                                      fontSize: 15 * echelle,
+                                  if (scenario.codeDeverrouillage != null)
+                                    Text(
+                                      'CLÉ: ${scenario.codeDeverrouillage}',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: Colors.greenAccent,
+                                        fontSize: 18 * echelle,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ),
+                                  if (scenario.codeDeverrouillage == null)
+                                    Text(
+                                      scenario.dernierEvenement,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: const Color(0xFF35D8F2)
+                                            .withValues(alpha: 0.75),
+                                        fontSize: 15 * echelle,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
