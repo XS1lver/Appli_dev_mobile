@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
+import 'panneau_inferieur.dart';
 
 class PanneauSuperieur extends ConsumerStatefulWidget {
   const PanneauSuperieur({super.key});
@@ -11,6 +12,8 @@ class PanneauSuperieur extends ConsumerStatefulWidget {
 }
 
 class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
+  static const double _ratioImage = 941 / 1672;
+
   @override
   Widget build(BuildContext context) {
     final scenario = ref.watch(scenarioDemarrageProvider);
@@ -21,114 +24,203 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      extendBodyBehindAppBar: true, // L'image passe sous l'AppBar
-      body: LayoutBuilder(
-        builder: (context, contraintes) {
-          return Center(
-            child: Stack(
-              children: [
-                Image.asset(
-                  'assets/images/passe/machine_passe_zoom_haut_v2.png',
-                  fit: BoxFit.contain,
+        title: const Text(
+          'DIAGNOSTIC SYSTÈME',
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+            letterSpacing: 1.5,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Aller au panneau inférieur (commandes)',
+            icon: const Icon(Icons.tune, color: Colors.white),
+            onPressed: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const PanneauInferieur(),
                 ),
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, imageContraintes) {
-                      final largeurImage = imageContraintes.maxWidth;
-                      final hauteurImage = imageContraintes.maxHeight;
-                      final echelle = largeurImage / 941;
+              );
+            },
+          ),
+        ],
+      ),
+      extendBodyBehindAppBar: true,
+      body: Center(
+        child: AspectRatio(
+          aspectRatio: _ratioImage,
+          child: LayoutBuilder(
+            builder: (context, contraintes) {
+              final largeurImage = contraintes.maxWidth;
+              final hauteurImage = contraintes.maxHeight;
+              final echelle = (largeurImage / 941).clamp(0.4, 1.0);
 
-                      return Stack(
-                        fit: StackFit.expand,
+              final bool estErreur = scenario.code.startsWith('ERR-');
+              final bool estTermine = scenario.etape == 6;
+
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    'assets/images/passe/machine_passe_zoom_haut_v2.png',
+                    fit: BoxFit.fill,
+                  ),
+                  Positioned(
+                    left: largeurImage * 0.15,
+                    top: hauteurImage * 0.35,
+                    width: largeurImage * 0.515,
+                    height: hauteurImage * 0.265,
+                    child: Padding(
+                      padding: EdgeInsets.all(12 * echelle),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Positioned(
-                            left: largeurImage * 0.15,
-                            top: hauteurImage * 0.35,
-                            width: largeurImage * 0.515,
-                            height: hauteurImage * 0.265,
-                            child: Padding(
-                              padding: EdgeInsets.all(14 * echelle),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'DIAGNOSTIC M-04',
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: const Color(0xFF35D8F2),
-                                      fontSize: 25 * echelle,
-                                      fontWeight: FontWeight.bold,
+                          // En-tête diagnostic avec indicateur LED
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'DIAGNOSTIC M-04',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: const Color(0xFF35D8F2),
+                                  fontSize: (22 * echelle).clamp(10.0, 18.0),
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              Container(
+                                width: 8 * echelle,
+                                height: 8 * echelle,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: estErreur
+                                      ? Colors.redAccent
+                                      : (estTermine
+                                          ? Colors.greenAccent
+                                          : const Color(0xFF35D8F2)),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (estErreur
+                                              ? Colors.redAccent
+                                              : (estTermine
+                                                  ? Colors.greenAccent
+                                                  : const Color(0xFF35D8F2)))
+                                          .withValues(alpha: 0.8),
+                                      blurRadius: 4,
+                                      spreadRadius: 1,
                                     ),
-                                  ),
-                                  SizedBox(height: 8 * echelle),
-                                  Text(
-                                    scenario.code,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: scenario.code.startsWith('ERR-')
-                                          ? Colors.redAccent
-                                          : const Color(0xFF35D8F2),
-                                      fontSize: 31 * echelle,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  SizedBox(height: 6 * echelle),
-                                  Expanded(
-                                    child: Text(
-                                      scenario.message,
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: const Color(0xFF35D8F2),
-                                        fontSize: 23 * echelle,
-                                        height: 1.15,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    '${scenario.etape}/6  •  ERREURS ${scenario.nombreErreurs}',
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: const Color(0xFF35D8F2)
-                                          .withValues(alpha: 0.75),
-                                      fontSize: 18 * echelle,
-                                    ),
-                                  ),
-                                  if (scenario.codeDeverrouillage != null)
-                                    Text(
-                                      'CLÉ: ${scenario.codeDeverrouillage}',
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        color: Colors.greenAccent,
-                                        fontSize: 18 * echelle,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  if (scenario.codeDeverrouillage == null)
-                                    Text(
-                                      scenario.dernierEvenement,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: const Color(0xFF35D8F2)
-                                            .withValues(alpha: 0.75),
-                                        fontSize: 15 * echelle,
-                                      ),
-                                    ),
-                                ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 4 * echelle),
+                          // Code d'état
+                          Text(
+                            scenario.code,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: estErreur
+                                  ? Colors.redAccent
+                                  : (estTermine
+                                      ? Colors.greenAccent
+                                      : const Color(0xFF35D8F2)),
+                              fontSize: (28 * echelle).clamp(13.0, 24.0),
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                          SizedBox(height: 3 * echelle),
+                          // Message descriptif
+                          Expanded(
+                            child: Text(
+                              scenario.message,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: const Color(0xFF35D8F2).withValues(
+                                  alpha: 0.9,
+                                ),
+                                fontSize: (19 * echelle).clamp(9.0, 15.0),
+                                height: 1.15,
                               ),
                             ),
                           ),
+                          // Progression et erreurs
+                          Text(
+                            '${scenario.etape}/6  •  ERREURS ${scenario.nombreErreurs}',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: const Color(0xFF35D8F2).withValues(
+                                alpha: 0.75,
+                              ),
+                              fontSize: (16 * echelle).clamp(8.0, 13.0),
+                            ),
+                          ),
+                          // Clé à communiquer au futur
+                          if (scenario.codeDeverrouillage != null)
+                            Container(
+                              margin: EdgeInsets.only(top: 4 * echelle),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 6 * echelle,
+                                vertical: 2 * echelle,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.greenAccent.withValues(alpha: 0.15),
+                                border: Border.all(
+                                  color: Colors.greenAccent,
+                                  width: 1.2,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'CLÉ FUTUR: ',
+                                    style: TextStyle(
+                                      color: Colors.greenAccent,
+                                      fontSize:
+                                          (14 * echelle).clamp(8.5, 12.0),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    scenario.codeDeverrouillage!,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize:
+                                          (16 * echelle).clamp(9.5, 14.0),
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 2.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (scenario.codeDeverrouillage == null)
+                            Text(
+                              scenario.dernierEvenement,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: const Color(0xFF35D8F2).withValues(
+                                  alpha: 0.75,
+                                ),
+                                fontSize: (14 * echelle).clamp(8.0, 12.0),
+                              ),
+                            ),
                         ],
-                      );
-                    },
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

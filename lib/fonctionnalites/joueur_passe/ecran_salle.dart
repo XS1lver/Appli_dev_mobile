@@ -1,47 +1,83 @@
 import 'package:flutter/material.dart';
-import 'ecran_machine.dart'; // Pour utiliser EcranMachinePasse et ZoneInteractive
+import 'package:go_router/go_router.dart';
+import 'ecran_machine.dart';
 
 class EcranSalle extends StatelessWidget {
   const EcranSalle({super.key});
+
+  static const double _ratioImage = 572 / 1024;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(
-        child: LayoutBuilder(
-          builder: (context, contraintes) {
-            final l = contraintes.maxWidth;
-            final h = contraintes.maxHeight;
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: AspectRatio(
+              aspectRatio: _ratioImage,
+              child: LayoutBuilder(
+                builder: (context, contraintes) {
+                  final l = contraintes.maxWidth;
+                  final h = contraintes.maxHeight;
 
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                // L'IMAGE DE LA SALLE COMPLÈTE
-                Image.asset(
-                  'assets/images/passe/machine_passe_eloignee.jpeg',
-                  fit: BoxFit.cover, // Ajuste selon tes besoins (cover ou contain)
-                ),
-                
-                // ZONE DE ZOOM UNIQUE : S'approcher de la machine
-                Positioned(
-                  left: l * 0.2, // À ajuster pour englober la machine sur l'image
-                  top: h * 0.1,
-                  width: l * 0.6,
-                  height: h * 0.8,
-                  child: ZoneInteractive(
-                    auClic: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (context) => const EcranMachinePasse()),
-                      );
-                    },
-                    modeDebug: true, // Laisse à true pour placer ta zone de clic, puis remets à false
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // L'IMAGE DE LA SALLE COMPLÈTE
+                      Image.asset(
+                        'assets/images/passe/machine_passe_eloignee.jpeg',
+                        fit: BoxFit.fill,
+                      ),
+
+                      // ZONE DE ZOOM UNIQUE : S'approcher de la machine
+                      Positioned(
+                        left: l * 0.18,
+                        top: h * 0.12,
+                        width: l * 0.64,
+                        height: h * 0.76,
+                        child: Semantics(
+                          button: true,
+                          label: "S'approcher de la machine temporelle",
+                          child: ZoneInteractive(
+                            auClic: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const EcranMachinePasse(),
+                                ),
+                              );
+                            },
+                            modeDebug: false,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Bouton retour au menu principal
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                tooltip: 'Retour au menu de connexion',
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    context.go('/');
+                  }
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

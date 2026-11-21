@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'panneau_superieur.dart';
 import 'panneau_inferieur.dart';
@@ -11,6 +12,8 @@ class EcranMachinePasse extends ConsumerStatefulWidget {
 }
 
 class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
+  static const double _ratioImage = 821 / 1916;
+
   void _zoomerSurPanneau(Widget ecranPanneau) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => ecranPanneau),
@@ -21,60 +24,82 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      // Ajout d'une AppBar transparente pour avoir le bouton "Retour" vers la salle
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white, size: 32),
+        iconTheme: const IconThemeData(color: Colors.white, size: 28),
+        title: const Text(
+          'UNITÉ M-04',
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+            letterSpacing: 1.5,
+          ),
+        ),
       ),
       extendBodyBehindAppBar: true,
-      body: LayoutBuilder(
-        builder: (context, contraintes) {
-          final largeurImage = contraintes.maxWidth;
-          final hauteurImage = contraintes.maxHeight;
+      body: Center(
+        child: AspectRatio(
+          aspectRatio: _ratioImage,
+          child: LayoutBuilder(
+            builder: (context, contraintes) {
+              final largeurImage = contraintes.maxWidth;
+              final hauteurImage = contraintes.maxHeight;
 
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-                  // L'IMAGE RAPPROCHÉE (L'étape intermédiaire)
+              return Stack(
+                fit: StackFit.expand,
+                children: [
                   Image.asset(
                     'assets/images/passe/machine_passe_v2.png',
-                    fit: BoxFit.fill, // ou fill 
+                    fit: BoxFit.fill,
                   ),
-                  
-                  // ZONE DE ZOOM 1 : Le haut de la machine
+
+                  // ZONE DE ZOOM 1 : Le haut de la machine (Diagnostic)
                   Positioned(
                     left: largeurImage * 0.1,
                     top: hauteurImage * 0.05,
                     width: largeurImage * 0.8,
                     height: hauteurImage * 0.35,
-                    child: ZoneInteractive(
-                      auClic: () => _zoomerSurPanneau(const PanneauSuperieur()),
-                      modeDebug: false,
+                    child: Semantics(
+                      button: true,
+                      label: 'Zoomer sur le panneau supérieur (diagnostic)',
+                      child: ZoneInteractive(
+                        auClic: () =>
+                            _zoomerSurPanneau(const PanneauSuperieur()),
+                      ),
                     ),
                   ),
 
-                  // ZONE DE ZOOM 2 : Le bas de la machine
+                  // ZONE DE ZOOM 2 : Le bas de la machine (Commandes)
                   Positioned(
                     left: largeurImage * 0.1,
                     top: hauteurImage * 0.45,
                     width: largeurImage * 0.8,
                     height: hauteurImage * 0.45,
-                    child: ZoneInteractive(
-                      auClic: () => _zoomerSurPanneau(const PanneauInferieur()),
-                      modeDebug: false,
+                    child: Semantics(
+                      button: true,
+                      label: 'Zoomer sur le panneau inférieur (commandes)',
+                      child: ZoneInteractive(
+                        auClic: () =>
+                            _zoomerSurPanneau(const PanneauInferieur()),
+                      ),
                     ),
                   ),
-            ],
-          );
-        },
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Widget réutilisable exporté pour tous les panneaux
-class ZoneInteractive extends StatelessWidget {
+/// Widget réutilisable pour toutes les zones interactives du jeu.
+///
+/// Au tap, déclenche un retour haptique et un bref flash visuel blanc
+/// pour confirmer que l'appui a été enregistré.
+class ZoneInteractive extends StatefulWidget {
   final VoidCallback auClic;
   final bool modeDebug;
   final Widget? child;
@@ -87,12 +112,61 @@ class ZoneInteractive extends StatelessWidget {
   });
 
   @override
+  State<ZoneInteractive> createState() => _ZoneInteractiveState();
+}
+
+class _ZoneInteractiveState extends State<ZoneInteractive>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flashCtrl;
+  late final Animation<double> _flashOpacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _flashCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
+    _flashOpacity = Tween<double>(begin: 0.30, end: 0.0).animate(
+      CurvedAnimation(parent: _flashCtrl, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _flashCtrl.dispose();
+    super.dispose();
+  }
+
+  void _gererTap() {
+    HapticFeedback.lightImpact();
+    _flashCtrl.forward(from: 0.0);
+    widget.auClic();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: auClic,
-      child: Container(
-        color: modeDebug ? Colors.red.withOpacity(0.4) : Colors.transparent,
-        child: child,
+      behavior: HitTestBehavior.opaque,
+      onTap: _gererTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Fond de debug (rouge semi-transparent)
+          if (widget.modeDebug)
+            Container(color: Colors.red.withValues(alpha: 0.4)),
+          // État actif (overlay vert, etc.) passé en child
+          if (widget.child != null) widget.child!,
+          // Flash blanc au tap
+          AnimatedBuilder(
+            animation: _flashOpacity,
+            builder: (context, _) => IgnorePointer(
+              child: Container(
+                color: Colors.white.withValues(alpha: _flashOpacity.value),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final scenarioDemarrageProvider =
@@ -45,62 +46,33 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
   ];
 
   /// Codes de déverrouillage que le passé communique au futur IRL.
-  /// Chaque étape validée révèle un code pour déverrouiller la page suivante du manuel.
-  /// Index 0 = code affiché quand l'étape 1 est validée → déverrouille la page 2 du futur, etc.
+  /// - Étape initiale (0-1) : '↑ ↑ ↓' pour déverrouiller la page 2 du futur (Alimentation).
+  /// - Étape 2 validée (2-3) : '← → ←' pour déverrouiller la page 3 du futur (Calibration).
+  /// - Étape 4 validée (4-5) : '↓ ↑ ↓' pour déverrouiller la page 4 du futur (Validation).
+  /// - Étape 6 validée (6) : '→ → ↑' pour déverrouiller la page 5 du futur (Fin de procédure).
   static const List<String> _codesDeverrouillage = [
-    '↑ ↑ ↓',       // Étape 1 validée → déverrouille page 2
-    '← → ←',       // Étape 2 validée → déverrouille page 3
-    '↓ ↑ ↓',       // Étape 3 validée → déverrouille page 4
-    '→ → ↑',       // Étape 4 validée → déverrouille page 5
+    '↑ ↑ ↓',
+    '← → ←',
+    '↓ ↑ ↓',
+    '→ → ↑',
   ];
 
+  static String _codePourEtape(int etape) {
+    if (etape >= 6) return _codesDeverrouillage[3];
+    if (etape >= 4) return _codesDeverrouillage[2];
+    if (etape >= 2) return _codesDeverrouillage[1];
+    return _codesDeverrouillage[0];
+  }
+
   @override
-  ScenarioDemarrageState build() => const ScenarioDemarrageState(
-    boutonsActifs: [
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ],
+  ScenarioDemarrageState build() => ScenarioDemarrageState(
+    boutonsActifs: List.filled(38, false),
     etape: 0,
     nombreErreurs: 0,
     code: 'ERR-00',
     message: 'En attente des commandes de démarrage.',
     dernierEvenement: 'AUCUNE COMMANDE',
+    codeDeverrouillage: _codesDeverrouillage[0],
   );
 
   void manipulerBouton(int index) {
@@ -109,6 +81,7 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     final evenement =
         'COMMANDE ${index + 1} ${boutonsActifs[index] ? "ACTIVÉE" : "RELÂCHÉE"}';
 
+    // Si on désactive un bouton déjà enclenché
     if (!boutonsActifs[index]) {
       state = ScenarioDemarrageState(
         boutonsActifs: boutonsActifs,
@@ -117,10 +90,12 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
         code: state.code,
         message: state.message,
         dernierEvenement: evenement,
+        codeDeverrouillage: state.codeDeverrouillage,
       );
       return;
     }
 
+    // Si la séquence complète est déjà achevée
     if (state.etape == _sequence.length) {
       state = ScenarioDemarrageState(
         boutonsActifs: boutonsActifs,
@@ -129,20 +104,18 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
         code: state.code,
         message: 'Unité opérationnelle. Commande enregistrée sans effet.',
         dernierEvenement: evenement,
+        codeDeverrouillage: state.codeDeverrouillage,
       );
       return;
     }
 
+    // Commande attendue pour l'étape en cours
     if (index == _sequence[state.etape] && boutonsActifs[index]) {
-      final etape = state.etape + 1;
-      // Si l'étape validée a un code de déverrouillage associé, l'inclure
-      final String? codeDeverrouillage =
-          state.etape < _codesDeverrouillage.length
-              ? _codesDeverrouillage[state.etape]
-              : null;
+      final nouvelleEtape = state.etape + 1;
+      final codeDeverrouillage = _codePourEtape(nouvelleEtape);
       state = ScenarioDemarrageState(
         boutonsActifs: boutonsActifs,
-        etape: etape,
+        etape: nouvelleEtape,
         nombreErreurs: state.nombreErreurs,
         code: _codes[state.etape],
         message: _messages[state.etape],
@@ -152,13 +125,20 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
       return;
     }
 
+    // Commande incorrecte : réinitialisation et retour haptique
+    HapticFeedback.heavyImpact();
     state = ScenarioDemarrageState(
       boutonsActifs: List.filled(38, false),
       etape: 0,
       nombreErreurs: state.nombreErreurs + 1,
       code: 'ERR-01',
       message: 'Commande inattendue. Reprenez la procédure au début.',
-      dernierEvenement: evenement,
+      dernierEvenement: 'ERREUR : COMMANDE INATTENDUE',
+      codeDeverrouillage: _codesDeverrouillage[0],
     );
+  }
+
+  void reinitialiser() {
+    state = build();
   }
 }

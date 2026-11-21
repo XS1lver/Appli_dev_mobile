@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
 import 'ecran_machine.dart';
+import 'panneau_superieur.dart';
 
 class PanneauInferieur extends ConsumerStatefulWidget {
   const PanneauInferieur({super.key});
@@ -12,10 +13,21 @@ class PanneauInferieur extends ConsumerStatefulWidget {
 }
 
 class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
+  /// Ratio largeur/hauteur de l'image source (841 × 1870 px).
+  static const double _ratioImage = 841 / 1870;
+
   void _manipulerBouton(int index) {
     ref.read(scenarioDemarrageProvider.notifier).manipulerBouton(index);
   }
 
+  // ---------------------------------------------------------------------------
+  // Génération d'une grille de boutons
+  // ---------------------------------------------------------------------------
+
+  /// Place une grille de [colonnes] × [lignes] boutons dans le [Stack].
+  ///
+  /// Toutes les coordonnées sont des fractions de l'espace image (0.0 – 1.0),
+  /// garantissant un alignement correct quel que soit l'écran.
   List<Widget> _grilleBoutons(
     double largeur,
     double hauteur, {
@@ -27,9 +39,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
     required int lignes,
     required int premierIndex,
     required List<bool> etatsBoutons,
-    double decalageX = 0,
-    double decalageY = 0,
     double reductionZone = 1,
+    bool estRond = false,
   }) {
     final largeurBouton = largeur * largeurGrille / colonnes;
     final hauteurBouton = hauteur * hauteurGrille / lignes;
@@ -42,14 +53,10 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
       final index = premierIndex + decalage;
 
       return Positioned(
-        left:
-            decalageX +
-            largeur * gauche +
+        left: largeur * gauche +
             colonne * largeurBouton +
             (largeurBouton - largeurZone) / 2,
-        top:
-            decalageY +
-            hauteur * haut +
+        top: hauteur * haut +
             ligne * hauteurBouton +
             (hauteurBouton - hauteurZone) / 2,
         width: largeurZone,
@@ -57,16 +64,40 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         child: ZoneInteractive(
           auClic: () => _manipulerBouton(index),
           child: etatsBoutons[index]
-              ? Container(color: Colors.green.withOpacity(0.45))
+              ? Container(
+                  decoration: BoxDecoration(
+                    shape: estRond ? BoxShape.circle : BoxShape.rectangle,
+                    borderRadius: estRond ? null : BorderRadius.circular(3),
+                    color: const Color(0xFF00E676).withValues(alpha: 0.35),
+                    border: Border.all(
+                      color: const Color(0xFF00E676),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00E676).withValues(alpha: 0.45),
+                        blurRadius: 4,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                )
               : null,
         ),
       );
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Build
+  // ---------------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
-    final etatsBoutons = ref.watch(scenarioDemarrageProvider).boutonsActifs;
+    final scenario = ref.watch(scenarioDemarrageProvider);
+    final etatsBoutons = scenario.boutonsActifs;
+    final bool estErreur = scenario.code.startsWith('ERR-');
+    final bool estTermine = scenario.etape == 6;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -74,138 +105,266 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          'PANNEAU DE CONTRÔLE',
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+            letterSpacing: 1.5,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Aller au panneau supérieur (diagnostic)',
+            icon: const Icon(Icons.monitor, color: Colors.white),
+            onPressed: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => const PanneauSuperieur(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       extendBodyBehindAppBar: true,
-      body: Center(
-        child: LayoutBuilder(
-          builder: (context, contraintes) {
-            final w = contraintes.maxWidth;
-            final h = contraintes.maxHeight;
-            const ratioImage = 841 / 1870;
-            final largeurImage = w < h * ratioImage ? w : h * ratioImage;
-            final hauteurImage = largeurImage / ratioImage;
-            final decalageImageX = (w - largeurImage) / 2;
-            final decalageImageY = (h - hauteurImage) / 2;
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            // AspectRatio force le Stack aux proportions exactes de l'image.
+            child: AspectRatio(
+              aspectRatio: _ratioImage,
+              child: LayoutBuilder(
+                builder: (context, contraintes) {
+                  final w = contraintes.maxWidth;
+                  final h = contraintes.maxHeight;
 
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/images/passe/machine_passe_zoom_bas_v2.png',
-                  fit: BoxFit.contain,
-                ),
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Image de fond
+                      Image.asset(
+                        'assets/images/passe/machine_passe_zoom_bas_v2.png',
+                        fit: BoxFit.fill,
+                      ),
 
-                // RANGÉE DE 2 INTERRUPTEURS
-                Positioned(
-                  left: w * 0.585,
-                  top: h * 0.412,
-                  height: h * 0.04,
-                  child: Row(
-                    //mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(2, (index) {
-                      return SizedBox(
-                        width: w * 0.06,
-                        child: ZoneInteractive(
-                          auClic: () => _manipulerBouton(index),
-                          child: etatsBoutons[index]
-                              ? Container(color: Colors.green.withOpacity(0.45))
-                              : null,
-                        ),
-                      );
-                    }),
+                      // ── INTERRUPTEURS (index 0-1) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.585,
+                        haut: 0.412,
+                        largeurGrille: 0.12,
+                        hauteurGrille: 0.04,
+                        colonnes: 2,
+                        lignes: 1,
+                        premierIndex: 0,
+                        etatsBoutons: etatsBoutons,
+                      ),
+
+                      // ── INTERRUPTEURS (index 2-3) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.73,
+                        haut: 0.412,
+                        largeurGrille: 0.12,
+                        hauteurGrille: 0.04,
+                        colonnes: 2,
+                        lignes: 1,
+                        premierIndex: 2,
+                        etatsBoutons: etatsBoutons,
+                      ),
+
+                      // ── BLOC CARRÉ GAUCHE 4×3 (index 4-15) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.16,
+                        haut: 0.49,
+                        largeurGrille: 0.32,
+                        hauteurGrille: 0.12,
+                        colonnes: 4,
+                        lignes: 3,
+                        premierIndex: 4,
+                        etatsBoutons: etatsBoutons,
+                      ),
+
+                      // ── MOLETTES 3×2 (index 16-21) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.16,
+                        haut: 0.64,
+                        largeurGrille: 0.30,
+                        hauteurGrille: 0.12,
+                        colonnes: 3,
+                        lignes: 2,
+                        premierIndex: 16,
+                        etatsBoutons: etatsBoutons,
+                        reductionZone: 0.68,
+                        estRond: true,
+                      ),
+
+                      // ── RANGÉE HAUTE DROITE 3×1 (index 22-24) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.51,
+                        haut: 0.54,
+                        largeurGrille: 0.19,
+                        hauteurGrille: 0.035,
+                        colonnes: 3,
+                        lignes: 1,
+                        premierIndex: 22,
+                        etatsBoutons: etatsBoutons,
+                      ),
+
+                      // ── RANGÉE HAUTE EXTRÊME DROITE 3×1 (index 25-27) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.715,
+                        haut: 0.54,
+                        largeurGrille: 0.19,
+                        hauteurGrille: 0.035,
+                        colonnes: 3,
+                        lignes: 1,
+                        premierIndex: 25,
+                        etatsBoutons: etatsBoutons,
+                      ),
+
+                      // ── CLAVIER BAS DROIT 5×2 (index 28-37) ──
+                      ..._grilleBoutons(
+                        w, h,
+                        gauche: 0.53,
+                        haut: 0.653,
+                        largeurGrille: 0.36,
+                        hauteurGrille: 0.07,
+                        colonnes: 5,
+                        lignes: 2,
+                        premierIndex: 28,
+                        etatsBoutons: etatsBoutons,
+                        reductionZone: 0.72,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // ── HUD STATUT RAPIDE EN BAS ──
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: SafeArea(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: estErreur
+                        ? Colors.redAccent.withValues(alpha: 0.8)
+                        : (estTermine
+                            ? Colors.greenAccent.withValues(alpha: 0.8)
+                            : const Color(0xFF35D8F2).withValues(alpha: 0.6)),
+                    width: 1.2,
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-
-                Positioned(
-                  left: w * 0.73,
-                  top: h * 0.412,
-                  height: h * 0.04,
-                  child: Row(
-                    //mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(2, (index) {
-                      final indexInterrupteur = index + 2;
-                      return SizedBox(
-                        width: w * 0.06,
-                        child: ZoneInteractive(
-                          auClic: () => _manipulerBouton(indexInterrupteur),
-                          child: etatsBoutons[indexInterrupteur]
-                              ? Container(color: Colors.green.withOpacity(0.45))
-                              : null,
+                child: Row(
+                  children: [
+                    Icon(
+                      estErreur
+                          ? Icons.warning_amber_rounded
+                          : (estTermine
+                              ? Icons.check_circle_outline
+                              : Icons.terminal),
+                      color: estErreur
+                          ? Colors.redAccent
+                          : (estTermine
+                              ? Colors.greenAccent
+                              : const Color(0xFF35D8F2)),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                scenario.code,
+                                style: TextStyle(
+                                  color: estErreur
+                                      ? Colors.redAccent
+                                      : (estTermine
+                                          ? Colors.greenAccent
+                                          : const Color(0xFF35D8F2)),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              Text(
+                                'Étape ${scenario.etape}/6',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            scenario.message,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (scenario.codeDeverrouillage != null) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
                         ),
-                      );
-                    }),
-                  ),
+                        decoration: BoxDecoration(
+                          color: Colors.greenAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: Colors.greenAccent.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        child: Text(
+                          scenario.codeDeverrouillage!,
+                          style: const TextStyle(
+                            color: Colors.greenAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                ..._grilleBoutons(
-                  w,
-                  h,
-                  gauche: 0.16,
-                  haut: 0.49,
-                  largeurGrille: 0.32,
-                  hauteurGrille: 0.12,
-                  colonnes: 4,
-                  lignes: 3,
-                  premierIndex: 4,
-                  etatsBoutons: etatsBoutons,
-                ),
-                ..._grilleBoutons(
-                  largeurImage,
-                  hauteurImage,
-                  gauche: 0.16,
-                  haut: 0.64,
-                  largeurGrille: 0.30,
-                  hauteurGrille: 0.12,
-                  colonnes: 3,
-                  lignes: 2,
-                  premierIndex: 16,
-                  etatsBoutons: etatsBoutons,
-                  decalageX: decalageImageX,
-                  decalageY: decalageImageY,
-                  reductionZone: 0.68,
-                ),
-                ..._grilleBoutons(
-                  w,
-                  h,
-                  gauche: 0.51,
-                  haut: 0.54,
-                  largeurGrille: 0.19,
-                  hauteurGrille: 0.035,
-                  colonnes: 3,
-                  lignes: 1,
-                  premierIndex: 22,
-                  etatsBoutons: etatsBoutons,
-                ),
-                ..._grilleBoutons(
-                  w,
-                  h,
-                  gauche: 0.715,
-                  haut: 0.54,
-                  largeurGrille: 0.19,
-                  hauteurGrille: 0.035,
-                  colonnes: 3,
-                  lignes: 1,
-                  premierIndex: 25,
-                  etatsBoutons: etatsBoutons,
-                ),
-                ..._grilleBoutons(
-                  largeurImage,
-                  hauteurImage,
-                  gauche: 0.53,
-                  haut: 0.653,
-                  largeurGrille: 0.36,
-                  hauteurGrille: 0.07,
-                  colonnes: 5,
-                  lignes: 2,
-                  premierIndex: 28,
-                  etatsBoutons: etatsBoutons,
-                  decalageX: decalageImageX,
-                  decalageY: decalageImageY,
-                  reductionZone: 0.72,
-                ),
-              ],
-            );
-          },
-        ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
