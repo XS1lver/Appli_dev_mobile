@@ -13,6 +13,10 @@ class EcranConnexion extends StatelessWidget {
     }
   }
 
+  void _rejoindreChapitre2(BuildContext context, String role) {
+    context.go(role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -25,20 +29,22 @@ class EcranConnexion extends StatelessWidget {
               const Text(
                 'PROTOCOLE D\'INITIALISATION',
                 style: TextStyle(
-                  fontSize: 28, 
+                  fontSize: 28,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 2.0,
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 64), // Espace agrandi suite au retrait du champ texte
-              
+              const SizedBox(
+                height: 64,
+              ), // Espace agrandi suite au retrait du champ texte
+
               const Text(
                 'SÉLECTIONNEZ VOTRE VECTEUR TEMPOREL :',
                 style: TextStyle(fontSize: 16, color: Colors.grey),
               ),
               const SizedBox(height: 24),
-              
+
               // Boutons de sélection de rôle
               Wrap(
                 spacing: 24,
@@ -58,6 +64,41 @@ class EcranConnexion extends StatelessWidget {
                     icone: Icons.memory,
                     couleur: Colors.blue.shade700,
                     auClic: () => _rejoindreJeu(context, 'futur'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 44),
+              const Divider(color: Colors.white24),
+              const SizedBox(height: 20),
+              const Text(
+                'CHAPITRE 2  /  L’AVÈNEMENT DE L’OBJET',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white70,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                alignment: WrapAlignment.center,
+                children: [
+                  _BoutonRole(
+                    titre: 'LE PASSÉ',
+                    sousTitre: 'Stratège des tiroirs',
+                    icone: Icons.lock_open,
+                    couleur: Colors.orange.shade700,
+                    auClic: () => _rejoindreChapitre2(context, 'passe'),
+                  ),
+                  _BoutonRole(
+                    titre: 'LE FUTUR',
+                    sousTitre: 'Exécutant des objets',
+                    icone: Icons.memory,
+                    couleur: Colors.teal.shade400,
+                    auClic: () => _rejoindreChapitre2(context, 'futur'),
                   ),
                 ],
               ),
@@ -116,7 +157,7 @@ class _BoutonRole extends StatelessWidget {
               Text(
                 sousTitre,
                 style: const TextStyle(
-                  fontSize: 14, 
+                  fontSize: 14,
                   color: Colors.grey,
                   fontStyle: FontStyle.italic,
                 ),
