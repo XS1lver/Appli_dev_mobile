@@ -217,7 +217,7 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
               style: TextStyle(color: Colors.white70, fontSize: 9 * scale),
             ),
             Text(
-              _saisie.isEmpty ? '_ _ _ - _ _ _' : _formaterSaisie(_saisie),
+              _saisie.isEmpty ? '_ _ _ - _ _ _' : _saisie,
               key: const ValueKey('code-saisi'),
               maxLines: 1,
               style: TextStyle(
@@ -367,24 +367,52 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   Widget _ecranTermine(double scale) {
     return DecoratedBox(
       decoration: const BoxDecoration(color: Color(0xE9000B0D)),
-      child: Center(
-        child: Text(
-          'TOUS LES TIROIRS SONT OUVERTS\nLes cinq notions ont été transmises.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: _orangeMachine,
-            fontSize: 15 * scale,
-            fontWeight: FontWeight.bold,
-          ),
+      child: Padding(
+        padding: EdgeInsets.all(10 * scale),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'TOUS LES TIROIRS SONT OUVERTS\nLes cinq notions ont été transmises.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _orangeMachine,
+                fontSize: 13 * scale,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 6 * scale),
+            Text(
+              'ERREURS COMMISES : $_nombreErreurs',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 10 * scale,
+              ),
+            ),
+            SizedBox(height: 12 * scale),
+            SizedBox(
+              width: double.infinity,
+              height: 30 * scale,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _orangeMachine,
+                  foregroundColor: Colors.black,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () => context.go('/'),
+                child: Text(
+                  'RETOUR AU MENU PRINCIPAL',
+                  style: TextStyle(
+                    fontSize: 9 * scale,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
-  }
-
-  String _formaterSaisie(String saisie) {
-    if (saisie.contains('-')) return saisie;
-    if (saisie.length <= 3) return saisie;
-    return '${saisie.substring(0, 3)}-${saisie.substring(3)}';
   }
 }
 
@@ -685,25 +713,43 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
       child: Padding(
         padding: EdgeInsets.all(8 * scale),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _texteAjuste(
               titre,
+              textAlign: TextAlign.center,
+              alignment: Alignment.center,
               style: TextStyle(
                 color: couleur,
                 fontSize: 10 * scale,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Expanded(
-              child: Center(
-                child: _texteAjuste(
-                  contenu,
-                  textAlign: TextAlign.center,
-                  alignment: Alignment.center,
+            _texteAjuste(
+              '$contenu\nErreurs : $_nombreErreurs',
+              textAlign: TextAlign.center,
+              alignment: Alignment.center,
+              style: TextStyle(
+                color: couleur,
+                fontSize: 13 * scale,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              height: 26 * scale,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: couleur,
+                  foregroundColor: Colors.black,
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: () => context.go('/'),
+                child: Text(
+                  'RETOUR AU MENU PRINCIPAL',
                   style: TextStyle(
-                    color: couleur,
-                    fontSize: 16 * scale,
+                    fontSize: 9 * scale,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

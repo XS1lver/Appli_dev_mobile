@@ -76,6 +76,9 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
   );
 
   void manipulerBouton(int index) {
+    if (_sequence.take(state.etape).contains(index)){
+      return;
+    }
     final boutonsActifs = [...state.boutonsActifs];
     boutonsActifs[index] = !boutonsActifs[index];
     final evenement =

@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../partage/widgets/ecran_crash_transition.dart';
 import 'donnees_manuel.dart';
 import 'pad_deverrouillage.dart';
 
-/// Écran zoomé sur la machine du futur.
-///
-/// Affiche le manuel page par page. Chaque page (sauf la première) est
-/// verrouillée tant que le joueur n'a pas entré la bonne combinaison
-/// directionnelle. Une fois déverrouillée, la page le reste définitivement
-/// grâce à [SharedPreferences].
 class EcranZoomMachine extends StatefulWidget {
   const EcranZoomMachine({super.key});
 
@@ -26,21 +21,13 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
   bool _chargementTermine = false;
   List<String> _saisieEnCours = [];
 
-  // ---------------------------------------------------------------------------
-  // Cycle de vie
-  // ---------------------------------------------------------------------------
-
   @override
   void initState() {
     super.initState();
     _pagesDeverrouillees = List.filled(pagesManuel.length, false);
-    _pagesDeverrouillees[0] = true; // La page 1 est toujours accessible
+    _pagesDeverrouillees[0] = true;
     _chargerEtatDeverrouillage();
   }
-
-  // ---------------------------------------------------------------------------
-  // Persistance
-  // ---------------------------------------------------------------------------
 
   Future<void> _chargerEtatDeverrouillage() async {
     final prefs = await SharedPreferences.getInstance();
@@ -58,9 +45,18 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
     await prefs.setBool('page_deverrouillee_$pageIndex', true);
   }
 
-  // ---------------------------------------------------------------------------
-  // Navigation entre pages
-  // ---------------------------------------------------------------------------
+  Future<void> _reinitialiserManuel() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (int i = 1; i < pagesManuel.length; i++) {
+      await prefs.remove('page_deverrouillee_$i');
+    }
+    setState(() {
+      _pagesDeverrouillees = List.filled(pagesManuel.length, false);
+      _pagesDeverrouillees[0] = true;
+      _page = 0;
+      _saisieEnCours = [];
+    });
+  }
 
   void _changerPage(int direction) {
     final nouvellePage =
@@ -71,10 +67,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // Logique de déverrouillage
-  // ---------------------------------------------------------------------------
-
   void _entrerDirection(String direction) {
     if (_page == 0 || _pagesDeverrouillees[_page]) return;
 
@@ -83,7 +75,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
 
       final combinaisonAttendue = combinaisonsPages[_page - 1];
 
-      // Vérifier si la saisie correspond au début de la combinaison
       bool correspondJusquIci = true;
       for (int i = 0; i < _saisieEnCours.length; i++) {
         if (i >= combinaisonAttendue.length ||
@@ -98,7 +89,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
         return;
       }
 
-      // Combinaison complète et correcte
       if (_saisieEnCours.length == combinaisonAttendue.length) {
         _pagesDeverrouillees[_page] = true;
         _saisieEnCours = [];
@@ -106,10 +96,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
       }
     });
   }
-
-  // ---------------------------------------------------------------------------
-  // Build
-  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +133,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                           'assets/images/futur/zoom_superieur.png',
                           fit: BoxFit.fill,
                         ),
-                        // Zone d'affichage de l'écran du manuel
                         Positioned(
                           left: 327 * imageScale,
                           top: 850 * imageScale,
@@ -160,7 +145,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                                 : _construireContenuPage(imageScale),
                           ),
                         ),
-                        // Bouton page précédente
                         Positioned(
                           left: 205 * imageScale,
                           top: 860 * imageScale,
@@ -175,7 +159,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                             ),
                           ),
                         ),
-                        // Bouton page suivante
                         Positioned(
                           left: 205 * imageScale,
                           top: 978 * imageScale,
@@ -205,6 +188,16 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                   ),
                 ),
               ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: IconButton(
+                    tooltip: 'Verrouiller à nouveau le manuel',
+                    onPressed: _reinitialiserManuel,
+                    icon: const Icon(Icons.restart_alt, color: Colors.white),
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -212,11 +205,6 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Sous-widgets du contenu de l'écran
-  // ---------------------------------------------------------------------------
-
-  /// Contenu normal de la page (déverrouillée).
   Widget _construireContenuPage(double imageScale) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +218,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        SizedBox(height: 10 * imageScale),
+        SizedBox(height: 6 * imageScale),
         Text(
           'PAGE ${_page + 1} / ${pagesManuel.length}',
           style: TextStyle(
@@ -239,22 +227,55 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        SizedBox(height: 8 * imageScale),
+        SizedBox(height: 6 * imageScale),
         Expanded(
-          child: Text(
-            pagesManuel[_page],
-            style: TextStyle(
-              color: bleuEcranFutur,
-              fontSize: 13 * imageScale,
-              height: 1.25,
+          child: SingleChildScrollView(
+            child: Text(
+              pagesManuel[_page],
+              style: TextStyle(
+                color: bleuEcranFutur,
+                fontSize: 12 * imageScale,
+                height: 1.25,
+              ),
             ),
           ),
         ),
+        // Bouton de transition vers le Chapitre 2 sur la dernière page
+        if (_page == pagesManuel.length - 1) ...[
+          SizedBox(height: 6 * imageScale),
+          SizedBox(
+            width: double.infinity,
+            height: 26 * imageScale,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const EcranCrashTransition(
+                      cheminVideo: 'assets/videos/crash_futur.mp4',
+                      routeSuivante: '/chapitre2/futur',
+                    ),
+                  ),
+                );
+              },
+              child: Text(
+                'LANCER LA SYNCHRONISATION',
+                style: TextStyle(
+                  fontSize: 9 * imageScale,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  /// Écran de verrouillage avec le pad directionnel.
   Widget _construireEcranVerrouille(double imageScale) {
     final combinaisonAttendue = combinaisonsPages[_page - 1];
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'noyau/navigation/routeur.dart';
 
 void main() {
@@ -15,8 +16,8 @@ class JeuAsymetriqueApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'Protocole Temporel',
       // Retire le petit bandeau "DEBUG" en haut à droite
-      debugShowCheckedModeBanner: false, 
-      
+      debugShowCheckedModeBanner: false,
+
       // Configuration d'un thème global pour le jeu
       theme: ThemeData(
         brightness: Brightness.dark, // Thème sombre par défaut

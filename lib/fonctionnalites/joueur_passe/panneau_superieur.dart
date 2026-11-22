@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
+import '../../partage/widgets/ecran_crash_transition.dart';
 import 'panneau_inferieur.dart';
 
 class PanneauSuperieur extends ConsumerStatefulWidget {
@@ -76,7 +77,6 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // En-tête diagnostic avec indicateur LED
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -117,7 +117,6 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                             ],
                           ),
                           SizedBox(height: 4 * echelle),
-                          // Code d'état
                           Text(
                             scenario.code,
                             maxLines: 1,
@@ -133,7 +132,6 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                             ),
                           ),
                           SizedBox(height: 3 * echelle),
-                          // Message descriptif
                           Expanded(
                             child: Text(
                               scenario.message,
@@ -148,7 +146,6 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                               ),
                             ),
                           ),
-                          // Progression et erreurs
                           Text(
                             '${scenario.etape}/6  •  ERREURS ${scenario.nombreErreurs}',
                             maxLines: 1,
@@ -159,7 +156,6 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                               fontSize: (16 * echelle).clamp(8.0, 13.0),
                             ),
                           ),
-                          // Clé à communiquer au futur
                           if (scenario.codeDeverrouillage != null)
                             Container(
                               margin: EdgeInsets.only(top: 4 * echelle),
@@ -212,6 +208,39 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                 fontSize: (14 * echelle).clamp(8.0, 12.0),
                               ),
                             ),
+                          // Bouton de lancement du crash si terminé
+                          if (estTermine) ...[
+                            SizedBox(height: 6 * echelle),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 28 * echelle,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.redAccent,
+                                  padding: EdgeInsets.zero,
+                                ),
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const EcranCrashTransition(
+                                        cheminVideo:
+                                            'assets/videos/crash_passe.mp4',
+                                        routeSuivante: '/chapitre2/passe',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  'INITIALISER M-04',
+                                  style: TextStyle(
+                                    fontSize: (14 * echelle).clamp(9.0, 12.0),
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

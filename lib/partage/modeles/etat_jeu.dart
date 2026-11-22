@@ -1,30 +1,30 @@
-// partage/modeles/etat_jeu.dart
-
 enum RoleJoueur { passe, futur }
+
 enum PhaseJeu { chapitre1, transition, chapitre2 }
 
-class EtatJeu {
+class RapportProgression {
   final String idSession;
-  final PhaseJeu phaseActuelle;
-  
-  // Variables du Chapitre 1 (Impératif)
-  final Map<String, bool> interrupteursServeur; // Manipulés par le Passé
-  final int nombreErreursSequence;              // Affiché au Futur
-  final bool systemePlante;                     // Déclenche la bascule
-  
-  // Variables du Chapitre 2 (Objet)
-  final List<String> conceptsDebloques;         // Trouvés par le Passé
-  final Map<String, dynamic> proprietesObjets;  // Configurées par le Futur
+  final RoleJoueur role;
+  final PhaseJeu phase;
+  final int nombreErreurs;
+  final List<String> conceptsValides;
+  final DateTime horodatage;
 
-  EtatJeu({
+  const RapportProgression({
     required this.idSession,
-    required this.phaseActuelle,
-    required this.interrupteursServeur,
-    required this.nombreErreursSequence,
-    required this.systemePlante,
-    required this.conceptsDebloques,
-    required this.proprietesObjets,
+    required this.role,
+    required this.phase,
+    required this.nombreErreurs,
+    required this.conceptsValides,
+    required this.horodatage,
   });
 
-  // Méthodes de_json / vers_json pour la sérialisation réseau
+  Map<String, dynamic> toJson() => {
+        'session_id': idSession,
+        'role': role.name,
+        'phase': phase.name,
+        'errors_count': nombreErreurs,
+        'concepts_unlocked': conceptsValides,
+        'completed_at': horodatage.toIso8601String(),
+      };
 }

@@ -4,8 +4,8 @@ import 'donnees_manuel.dart';
 
 /// Pad directionnel en croix avec indicateurs de saisie.
 ///
-/// Affiche les emplacements de la combinaison (remplis au fur et à mesure)
-/// et quatre boutons directionnels (↑ ↓ ← →).
+/// Toutes les dimensions sont proportionnelles à [imageScale] afin de rester
+/// cohérentes avec l'image de fond quel que soit l'appareil.
 class PadDeverrouillage extends StatelessWidget {
   /// Nombre total de directions attendues dans la combinaison.
   final int longueurCombinaison;
@@ -29,6 +29,9 @@ class PadDeverrouillage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tailleCase = 16 * imageScale;
+    final tailleBouton = 24 * imageScale;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -38,10 +41,10 @@ class PadDeverrouillage extends StatelessWidget {
           children: List.generate(longueurCombinaison, (i) {
             final bool saisi = i < saisieEnCours.length;
             return Padding(
-              padding: EdgeInsets.symmetric(horizontal: 3 * imageScale),
+              padding: EdgeInsets.symmetric(horizontal: 2.5 * imageScale),
               child: Container(
-                width: 18 * imageScale,
-                height: 18 * imageScale,
+                width: tailleCase,
+                height: tailleCase,
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: saisi
@@ -61,7 +64,7 @@ class PadDeverrouillage extends StatelessWidget {
                       color: saisi
                           ? Colors.greenAccent
                           : bleuEcranFutur.withValues(alpha: 0.3),
-                      fontSize: 11 * imageScale,
+                      fontSize: 10 * imageScale,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -70,30 +73,30 @@ class PadDeverrouillage extends StatelessWidget {
             );
           }),
         ),
-        SizedBox(height: 6 * imageScale),
+        SizedBox(height: 4 * imageScale),
         // Pad directionnel en croix
-        _bouton('↑', Icons.arrow_upward),
+        _bouton('↑', Icons.arrow_upward, tailleBouton),
         SizedBox(height: 2 * imageScale),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _bouton('←', Icons.arrow_back),
-            SizedBox(width: 28 * imageScale),
-            _bouton('→', Icons.arrow_forward),
+            _bouton('←', Icons.arrow_back, tailleBouton),
+            SizedBox(width: tailleBouton),
+            _bouton('→', Icons.arrow_forward, tailleBouton),
           ],
         ),
         SizedBox(height: 2 * imageScale),
-        _bouton('↓', Icons.arrow_downward),
+        _bouton('↓', Icons.arrow_downward, tailleBouton),
       ],
     );
   }
 
-  Widget _bouton(String symbole, IconData icone) {
+  Widget _bouton(String symbole, IconData icone, double taille) {
     return GestureDetector(
       onTap: () => onDirection(symbole),
       child: Container(
-        width: 28 * imageScale,
-        height: 28 * imageScale,
+        width: taille,
+        height: taille,
         decoration: BoxDecoration(
           border: Border.all(
             color: bleuEcranFutur.withValues(alpha: 0.5),
@@ -105,7 +108,7 @@ class PadDeverrouillage extends StatelessWidget {
         child: Icon(
           icone,
           color: bleuEcranFutur,
-          size: 16 * imageScale,
+          size: taille * 0.58,
         ),
       ),
     );

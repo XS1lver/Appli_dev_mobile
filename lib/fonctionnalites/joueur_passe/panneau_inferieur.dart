@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
+import '../../partage/widgets/ecran_crash_transition.dart';
 import 'ecran_machine.dart';
 import 'panneau_superieur.dart';
 
@@ -24,10 +25,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
   // Génération d'une grille de boutons
   // ---------------------------------------------------------------------------
 
-  /// Place une grille de [colonnes] × [lignes] boutons dans le [Stack].
-  ///
-  /// Toutes les coordonnées sont des fractions de l'espace image (0.0 – 1.0),
-  /// garantissant un alignement correct quel que soit l'écran.
   List<Widget> _grilleBoutons(
     double largeur,
     double hauteur, {
@@ -132,7 +129,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         fit: StackFit.expand,
         children: [
           Center(
-            // AspectRatio force le Stack aux proportions exactes de l'image.
             child: AspectRatio(
               aspectRatio: _ratioImage,
               child: LayoutBuilder(
@@ -143,13 +139,10 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                   return Stack(
                     fit: StackFit.expand,
                     children: [
-                      // Image de fond
                       Image.asset(
                         'assets/images/passe/machine_passe_zoom_bas_v2.png',
                         fit: BoxFit.fill,
                       ),
-
-                      // ── INTERRUPTEURS (index 0-1) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.585,
@@ -161,8 +154,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         premierIndex: 0,
                         etatsBoutons: etatsBoutons,
                       ),
-
-                      // ── INTERRUPTEURS (index 2-3) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.73,
@@ -174,8 +165,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         premierIndex: 2,
                         etatsBoutons: etatsBoutons,
                       ),
-
-                      // ── BLOC CARRÉ GAUCHE 4×3 (index 4-15) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.16,
@@ -187,8 +176,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         premierIndex: 4,
                         etatsBoutons: etatsBoutons,
                       ),
-
-                      // ── MOLETTES 3×2 (index 16-21) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.16,
@@ -202,8 +189,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         reductionZone: 0.68,
                         estRond: true,
                       ),
-
-                      // ── RANGÉE HAUTE DROITE 3×1 (index 22-24) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.51,
@@ -215,8 +200,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         premierIndex: 22,
                         etatsBoutons: etatsBoutons,
                       ),
-
-                      // ── RANGÉE HAUTE EXTRÊME DROITE 3×1 (index 25-27) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.715,
@@ -228,8 +211,6 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         premierIndex: 25,
                         etatsBoutons: etatsBoutons,
                       ),
-
-                      // ── CLAVIER BAS DROIT 5×2 (index 28-37) ──
                       ..._grilleBoutons(
                         w, h,
                         gauche: 0.53,
@@ -276,45 +257,59 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                     ),
                   ],
                 ),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      estErreur
-                          ? Icons.warning_amber_rounded
-                          : (estTermine
-                              ? Icons.check_circle_outline
-                              : Icons.terminal),
-                      color: estErreur
-                          ? Colors.redAccent
-                          : (estTermine
-                              ? Colors.greenAccent
-                              : const Color(0xFF35D8F2)),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Row(
+                      children: [
+                        Icon(
+                          estErreur
+                              ? Icons.warning_amber_rounded
+                              : (estTermine
+                                  ? Icons.check_circle_outline
+                                  : Icons.terminal),
+                          color: estErreur
+                              ? Colors.redAccent
+                              : (estTermine
+                                  ? Colors.greenAccent
+                                  : const Color(0xFF35D8F2)),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                scenario.code,
-                                style: TextStyle(
-                                  color: estErreur
-                                      ? Colors.redAccent
-                                      : (estTermine
-                                          ? Colors.greenAccent
-                                          : const Color(0xFF35D8F2)),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  letterSpacing: 1.0,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    scenario.code,
+                                    style: TextStyle(
+                                      color: estErreur
+                                          ? Colors.redAccent
+                                          : (estTermine
+                                              ? Colors.greenAccent
+                                              : const Color(0xFF35D8F2)),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      letterSpacing: 1.0,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Étape ${scenario.etape}/6',
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
                               ),
                               Text(
-                                'Étape ${scenario.etape}/6',
+                                scenario.message,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 11,
@@ -322,40 +317,59 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                               ),
                             ],
                           ),
-                          Text(
-                            scenario.message,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
+                        ),
+                        if (scenario.codeDeverrouillage != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.greenAccent.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: Colors.greenAccent.withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Text(
+                              scenario.codeDeverrouillage!,
+                              style: const TextStyle(
+                                color: Colors.greenAccent,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                letterSpacing: 1.2,
+                              ),
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    if (scenario.codeDeverrouillage != null) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.greenAccent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: Colors.greenAccent.withValues(alpha: 0.6),
+                    // Bouton de passage au Chapitre 2 une fois l'étape 6 atteinte
+                    if (estTermine) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.redAccent,
+                            foregroundColor: Colors.white,
                           ),
-                        ),
-                        child: Text(
-                          scenario.codeDeverrouillage!,
-                          style: const TextStyle(
-                            color: Colors.greenAccent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                            letterSpacing: 1.2,
+                          icon: const Icon(Icons.bolt, size: 18),
+                          label: const Text(
+                            'INITIALISER L\'UNITÉ M-04',
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const EcranCrashTransition(
+                                  cheminVideo: 'assets/videos/crash_passe.mp4',
+                                  routeSuivante: '/chapitre2/passe',
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
