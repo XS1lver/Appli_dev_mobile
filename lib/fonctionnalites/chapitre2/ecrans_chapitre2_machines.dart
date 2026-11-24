@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../partage/modeles/scenario_objet.dart';
+import '../../partage/services/leaderboard_service.dart';
 
 const _cyanMachine = Color(0xFF55E7F5);
 const _orangeMachine = Color(0xFFFFA849);
@@ -41,14 +42,18 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   int _etape = 0;
   int _nombreErreurs = 0;
   bool _tiroirOuvert = false;
+  bool _scoreEnvoiTermine = false;
+  bool _scoreEnvoiReussi = false;
+  String? _erreurScore;
   String _saisie = '';
   String? _messageErreur;
 
   void _toucherTouche(String touche) {
     if (touche == '⌫') {
       setState(() {
-        if (_saisie.isNotEmpty)
+        if (_saisie.isNotEmpty) {
           _saisie = _saisie.substring(0, _saisie.length - 1);
+        }
         _messageErreur = null;
       });
       return;
@@ -81,11 +86,34 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
     }
   }
 
-  void _transmettreConcept() {
+  Future<void> _transmettreConcept() async {
+    final partieTerminee = _etape + 1 >= conceptsObjet.length;
     setState(() {
       _tiroirOuvert = false;
       _messageErreur = null;
       if (_etape < conceptsObjet.length) _etape++;
+    });
+    if (partieTerminee) await _synchroniserScore();
+  }
+
+  Future<void> _synchroniserScore() async {
+    if (mounted) {
+      setState(() {
+        _scoreEnvoiTermine = false;
+        _erreurScore = null;
+      });
+    }
+    var envoiReussi = false;
+    try {
+      envoiReussi = await leaderboardService.terminerPartie();
+    } catch (_) {
+      envoiReussi = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _scoreEnvoiTermine = true;
+      _scoreEnvoiReussi = envoiReussi;
+      _erreurScore = envoiReussi ? null : leaderboardService.derniereErreur;
     });
   }
 
@@ -96,7 +124,11 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
       _tiroirOuvert = false;
       _saisie = '';
       _messageErreur = null;
+      _scoreEnvoiTermine = false;
+      _scoreEnvoiReussi = false;
+      _erreurScore = null;
     });
+    leaderboardService.demarrerPartie();
   }
 
   @override
@@ -154,7 +186,10 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                   child: _machineAction(
                     tooltip: 'Retour au menu',
                     icone: Icons.arrow_back,
-                    onPressed: () => context.go('/'),
+                    onPressed:
+                        _etape >= conceptsObjet.length && !_scoreEnvoiTermine
+                        ? null
+                        : () => context.go('/'),
                   ),
                 ),
               ),
@@ -331,6 +366,32 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                 ),
               ),
             ),
+            if (!_scoreEnvoiReussi && _erreurScore != null)
+              SizedBox(
+                height: 22 * scale,
+                child: _texteAjuste(
+                  _erreurScore!,
+                  textAlign: TextAlign.center,
+                  alignment: Alignment.center,
+                  style: TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 7 * scale,
+                  ),
+                ),
+              ),
+            if (_scoreEnvoiTermine && !_scoreEnvoiReussi)
+              SizedBox(
+                width: double.infinity,
+                height: 25 * scale,
+                child: OutlinedButton.icon(
+                  onPressed: _synchroniserScore,
+                  icon: const Icon(Icons.refresh, size: 14),
+                  label: Text(
+                    'RÉESSAYER',
+                    style: TextStyle(fontSize: 8 * scale),
+                  ),
+                ),
+              ),
             SizedBox(
               width: double.infinity,
               height: 34 * scale,
@@ -384,9 +445,18 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
             SizedBox(height: 6 * scale),
             Text(
               'ERREURS COMMISES : $_nombreErreurs',
+              style: TextStyle(color: Colors.white70, fontSize: 10 * scale),
+            ),
+            SizedBox(height: 4 * scale),
+            Text(
+              !_scoreEnvoiTermine
+                  ? 'ENVOI DU TEMPS...'
+                  : _scoreEnvoiReussi
+                  ? 'TEMPS ENREGISTRÉ'
+                  : 'TEMPS NON SYNCHRONISÉ',
               style: TextStyle(
-                color: Colors.white70,
-                fontSize: 10 * scale,
+                color: _scoreEnvoiReussi ? _cyanMachine : Colors.white70,
+                fontSize: 9 * scale,
               ),
             ),
             SizedBox(height: 12 * scale),
@@ -399,7 +469,7 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                   foregroundColor: Colors.black,
                   padding: EdgeInsets.zero,
                 ),
-                onPressed: () => context.go('/'),
+                onPressed: _scoreEnvoiTermine ? () => context.go('/') : null,
                 child: Text(
                   'RETOUR AU MENU PRINCIPAL',
                   style: TextStyle(
@@ -431,16 +501,21 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
   int _etape = 0;
   int _nombreErreurs = 0;
   bool _notionRecue = false;
+  bool _scoreEnvoiTermine = false;
+  bool _scoreEnvoiReussi = false;
+  String? _erreurScore;
   String? _message;
 
-  void _configurer(String choix) {
+  Future<void> _configurer(String choix) async {
     final concept = conceptsObjet[_etape];
     if (choix == concept.solution) {
+      final partieTerminee = _etape + 1 >= conceptsObjet.length;
       setState(() {
         _etape++;
         _notionRecue = false;
         _message = 'Boîte configurée. Dictez le prochain code au Passé.';
       });
+      if (partieTerminee) await _synchroniserScore();
     } else {
       setState(() {
         _nombreErreurs++;
@@ -449,13 +524,38 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
     }
   }
 
+  Future<void> _synchroniserScore() async {
+    if (mounted) {
+      setState(() {
+        _scoreEnvoiTermine = false;
+        _erreurScore = null;
+      });
+    }
+    var envoiReussi = false;
+    try {
+      envoiReussi = await leaderboardService.terminerPartie();
+    } catch (_) {
+      envoiReussi = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _scoreEnvoiTermine = true;
+      _scoreEnvoiReussi = envoiReussi;
+      _erreurScore = envoiReussi ? null : leaderboardService.derniereErreur;
+    });
+  }
+
   void _reinitialiser() {
     setState(() {
       _etape = 0;
       _nombreErreurs = 0;
       _notionRecue = false;
       _message = null;
+      _scoreEnvoiTermine = false;
+      _scoreEnvoiReussi = false;
+      _erreurScore = null;
     });
+    leaderboardService.demarrerPartie();
   }
 
   @override
@@ -516,7 +616,9 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                   child: _machineAction(
                     tooltip: 'Retour au menu',
                     icone: Icons.arrow_back,
-                    onPressed: () => context.go('/'),
+                    onPressed: termine && !_scoreEnvoiTermine
+                        ? null
+                        : () => context.go('/'),
                   ),
                 ),
               ),
@@ -736,6 +838,39 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            _texteAjuste(
+              !_scoreEnvoiTermine
+                  ? 'ENVOI DU TEMPS...'
+                  : _scoreEnvoiReussi
+                  ? 'TEMPS ENREGISTRÉ'
+                  : 'TEMPS NON SYNCHRONISÉ',
+              textAlign: TextAlign.center,
+              alignment: Alignment.center,
+              style: TextStyle(
+                color: _scoreEnvoiReussi ? _cyanMachine : Colors.white70,
+                fontSize: 9 * scale,
+              ),
+            ),
+            if (!_scoreEnvoiReussi && _erreurScore != null)
+              _texteAjuste(
+                _erreurScore!,
+                textAlign: TextAlign.center,
+                alignment: Alignment.center,
+                style: TextStyle(color: Colors.redAccent, fontSize: 7 * scale),
+              ),
+            if (_scoreEnvoiTermine && !_scoreEnvoiReussi)
+              SizedBox(
+                width: double.infinity,
+                height: 24 * scale,
+                child: OutlinedButton.icon(
+                  onPressed: _synchroniserScore,
+                  icon: const Icon(Icons.refresh, size: 14),
+                  label: Text(
+                    'RÉESSAYER',
+                    style: TextStyle(fontSize: 8 * scale),
+                  ),
+                ),
+              ),
             SizedBox(
               width: double.infinity,
               height: 26 * scale,
@@ -745,7 +880,7 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                   foregroundColor: Colors.black,
                   padding: EdgeInsets.zero,
                 ),
-                onPressed: () => context.go('/'),
+                onPressed: _scoreEnvoiTermine ? () => context.go('/') : null,
                 child: Text(
                   'RETOUR AU MENU PRINCIPAL',
                   style: TextStyle(
@@ -783,7 +918,7 @@ Widget _texteAjuste(
 Widget _machineAction({
   required String tooltip,
   required IconData icone,
-  required VoidCallback onPressed,
+  required VoidCallback? onPressed,
 }) {
   return Padding(
     padding: const EdgeInsets.all(8),

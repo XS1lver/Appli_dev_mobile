@@ -1,20 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-class EcranConnexion extends StatelessWidget {
+import '../../../partage/modeles/score_leaderboard.dart';
+import '../../../partage/services/leaderboard_service.dart';
+
+class EcranConnexion extends StatefulWidget {
   const EcranConnexion({super.key});
 
-  void _rejoindreJeu(BuildContext context, String role) {
-    // Navigation directe vers l'interface correspondante
-    if (role == 'passe') {
-      context.go('/passe');
-    } else {
-      context.go('/futur');
+  @override
+  State<EcranConnexion> createState() => _EcranConnexionState();
+}
+
+class _EcranConnexionState extends State<EcranConnexion> {
+  final _pseudoController = TextEditingController();
+  final _rechercheController = TextEditingController();
+  List<ScoreLeaderboard> _scores = [];
+  ScoreLeaderboard? _joueurRecherche;
+  bool _chargementClassement = true;
+  bool _rechercheEffectuee = false;
+  bool _chargementRecherche = false;
+  String? _erreurClassement;
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerDonneesInitiales();
+  }
+
+  @override
+  void dispose() {
+    _pseudoController.dispose();
+    _rechercheController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chargerDonneesInitiales() async {
+    _pseudoController.text = await leaderboardService.chargerPseudo();
+    await _chargerClassement();
+  }
+
+  Future<void> _chargerClassement() async {
+    setState(() {
+      _chargementClassement = true;
+      _erreurClassement = null;
+    });
+    try {
+      final scores = await leaderboardService.chargerClassement();
+      if (mounted) setState(() => _scores = scores);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _erreurClassement = 'Serveur de classement indisponible',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _chargementClassement = false);
     }
   }
 
-  void _rejoindreChapitre2(BuildContext context, String role) {
-    context.go(role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur');
+  Future<void> _rechercherJoueur() async {
+    final pseudo = _rechercheController.text.trim();
+    if (pseudo.isEmpty) return;
+    setState(() {
+      _chargementRecherche = true;
+      _rechercheEffectuee = true;
+    });
+    try {
+      final joueur = await leaderboardService.rechercherJoueur(pseudo);
+      if (mounted) setState(() => _joueurRecherche = joueur);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _joueurRecherche = null;
+          _erreurClassement = 'Recherche impossible: serveur indisponible';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _chargementRecherche = false);
+    }
+  }
+
+  Future<void> _rejoindreJeu(String role, {bool chapitre2 = false}) async {
+    final pseudo = _pseudoController.text.trim();
+    if (pseudo.length < 2 || pseudo.length > 20) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Choisissez un pseudo de 2 à 20 caractères.'),
+        ),
+      );
+      return;
+    }
+
+    await leaderboardService.enregistrerPseudo(pseudo);
+    await leaderboardService.demarrerPartie();
+    if (!mounted) return;
+    if (chapitre2) {
+      context.go(role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur');
+    } else {
+      context.go(role == 'passe' ? '/passe' : '/futur');
+    }
   }
 
   @override
@@ -35,9 +119,23 @@ class EcranConnexion extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(
-                height: 64,
-              ), // Espace agrandi suite au retrait du champ texte
+              const SizedBox(height: 32),
+              SizedBox(
+                width: 360,
+                child: TextField(
+                  controller: _pseudoController,
+                  maxLength: 20,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'PSEUDONYME',
+                    hintText: '2 à 20 caractères',
+                    prefixIcon: Icon(Icons.person_outline),
+                    border: OutlineInputBorder(),
+                    counterText: '',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 32),
 
               const Text(
                 'SÉLECTIONNEZ VOTRE VECTEUR TEMPOREL :',
@@ -56,18 +154,18 @@ class EcranConnexion extends StatelessWidget {
                     sousTitre: 'L\'Exécutant',
                     icone: Icons.build,
                     couleur: Colors.orange.shade700,
-                    auClic: () => _rejoindreJeu(context, 'passe'),
+                    auClic: () => _rejoindreJeu('passe'),
                   ),
                   _BoutonRole(
                     titre: 'LE FUTUR',
                     sousTitre: 'Le Stratège',
                     icone: Icons.memory,
                     couleur: Colors.blue.shade700,
-                    auClic: () => _rejoindreJeu(context, 'futur'),
+                    auClic: () => _rejoindreJeu('futur'),
                   ),
                 ],
               ),
-              const SizedBox(height: 44),
+              const SizedBox(height: 36),
               const Divider(color: Colors.white24),
               const SizedBox(height: 20),
               const Text(
@@ -91,20 +189,160 @@ class EcranConnexion extends StatelessWidget {
                     sousTitre: 'Stratège des tiroirs',
                     icone: Icons.lock_open,
                     couleur: Colors.orange.shade700,
-                    auClic: () => _rejoindreChapitre2(context, 'passe'),
+                    auClic: () => _rejoindreJeu('passe', chapitre2: true),
                   ),
                   _BoutonRole(
                     titre: 'LE FUTUR',
                     sousTitre: 'Exécutant des objets',
                     icone: Icons.memory,
                     couleur: Colors.teal.shade400,
-                    auClic: () => _rejoindreChapitre2(context, 'futur'),
+                    auClic: () => _rejoindreJeu('futur', chapitre2: true),
                   ),
                 ],
               ),
+              const SizedBox(height: 36),
+              const Divider(color: Colors.white24),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'MEILLEURS TEMPS',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Actualiser le classement',
+                    onPressed: _chargerClassement,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+              if (_erreurClassement != null)
+                Text(
+                  _erreurClassement!,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              if (_chargementClassement)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator(),
+                )
+              else if (_scores.isEmpty && _erreurClassement == null)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('Aucun temps enregistré.'),
+                )
+              else
+                SizedBox(
+                  width: 420,
+                  child: Column(
+                    children: [
+                      for (var index = 0; index < _scores.length; index++)
+                        _LigneScore(score: _scores[index], rang: index + 1),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: 420,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _rechercheController,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _rechercherJoueur(),
+                        decoration: const InputDecoration(
+                          labelText: 'Rechercher un joueur',
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: 'Rechercher',
+                      onPressed: _chargementRecherche
+                          ? null
+                          : _rechercherJoueur,
+                      icon: const Icon(Icons.arrow_forward),
+                    ),
+                  ],
+                ),
+              ),
+              if (_chargementRecherche)
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(),
+                )
+              else if (_rechercheEffectuee)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _joueurRecherche == null
+                      ? const Text('Aucun temps trouvé pour ce pseudo.')
+                      : SizedBox(
+                          width: 420,
+                          child: _LigneScore(
+                            score: _joueurRecherche!,
+                            rang: _joueurRecherche!.rang,
+                            joueurRecherche: true,
+                          ),
+                        ),
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LigneScore extends StatelessWidget {
+  const _LigneScore({
+    required this.score,
+    required this.rang,
+    this.joueurRecherche = false,
+  });
+
+  final ScoreLeaderboard score;
+  final int? rang;
+  final bool joueurRecherche;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalSecondes = score.tempsMs ~/ 1000;
+    final centiemes = (score.tempsMs % 1000) ~/ 10;
+    final temps =
+        '${(totalSecondes ~/ 60).toString().padLeft(2, '0')}:'
+        '${(totalSecondes % 60).toString().padLeft(2, '0')}.'
+        '${centiemes.toString().padLeft(2, '0')}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: joueurRecherche
+            ? Colors.teal.withValues(alpha: 0.18)
+            : Colors.white.withValues(alpha: 0.04),
+        border: Border(
+          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(width: 42, child: Text(rang == null ? '-' : '#$rang')),
+          Expanded(
+            child: Text(
+              score.pseudo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Text(temps, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }

@@ -1,0 +1,14 @@
+{
+  "name": "protocole-temporel-leaderboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API de classement pour Protocole Temporel",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
