@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../partage/modeles/scenario_objet.dart';
 import '../../partage/services/leaderboard_service.dart';
+import '../../partage/widgets/chronometre.dart';
 import 'constantes_chapitre2.dart';
 
 class EcranChapitre2Passe extends StatefulWidget {
@@ -19,23 +21,17 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   static const double _imageHeight = 1672;
   static const double _zoom = 1.2;
   static const _touchKeys = [
-    'O',
-    'B',
-    'J',
-    '-',
-    '1',
-    '0',
-    '2',
-    '3',
-    '4',
-    '5',
-    '6',
-    '7',
-    '8',
-    '9',
-    '⌫',
-    'OK',
+    'O', 'B', 'J', '-',
+    '1', '0', '2', '3',
+    '4', '5', '6', '7',
+    '8', '9', '⌫', 'OK',
   ];
+
+  // ── Clés de persistance ──
+  static const _cleDebut = 'ch2_passe_debut';
+  static const _cleEtape = 'ch2_passe_etape';
+  static const _cleErreurs = 'ch2_passe_erreurs';
+  static const _cleTiroir = 'ch2_passe_tiroir';
 
   int _etape = 0;
   int _nombreErreurs = 0;
@@ -45,6 +41,51 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   String? _erreurScore;
   String _saisie = '';
   String? _messageErreur;
+  int _resetCompteur = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    leaderboardService.enregistrerRouteEnCours('/chapitre2/passe');
+    _chargerProgression();
+  }
+
+  // ── Persistance ──
+
+  Future<void> _chargerProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutSauvegarde = prefs.getInt(_cleDebut);
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
+      if (!mounted) return;
+      setState(() {
+        _etape = prefs.getInt(_cleEtape) ?? 0;
+        _nombreErreurs = prefs.getInt(_cleErreurs) ?? 0;
+        _tiroirOuvert = prefs.getBool(_cleTiroir) ?? false;
+      });
+    } else {
+      _effacerProgression();
+    }
+  }
+
+  Future<void> _sauvegarderProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
+    await prefs.setInt(_cleEtape, _etape);
+    await prefs.setInt(_cleErreurs, _nombreErreurs);
+    await prefs.setBool(_cleTiroir, _tiroirOuvert);
+  }
+
+  Future<void> _effacerProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cleDebut);
+    await prefs.remove(_cleEtape);
+    await prefs.remove(_cleErreurs);
+    await prefs.remove(_cleTiroir);
+  }
+
+  // ── Logique de jeu ──
 
   void _toucherTouche(String touche) {
     if (touche == '⌫') {
@@ -66,12 +107,14 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
           _messageErreur = null;
           _saisie = '';
         });
+        _sauvegarderProgression();
       } else {
         setState(() {
           _nombreErreurs++;
           _messageErreur = 'Code refusé. Vérifiez le code dicté.';
           _saisie = '';
         });
+        _sauvegarderProgression();
       }
       return;
     }
@@ -91,7 +134,13 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
       _messageErreur = null;
       if (_etape < conceptsObjet.length) _etape++;
     });
-    if (partieTerminee) await _synchroniserScore();
+    if (partieTerminee) {
+      _effacerProgression();
+      await leaderboardService.effacerRouteEnCours();
+      await _synchroniserScore();
+    } else {
+      _sauvegarderProgression();
+    }
   }
 
   Future<void> _synchroniserScore() async {
@@ -115,7 +164,9 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
     });
   }
 
-  void _reinitialiser() {
+  Future<void> _reinitialiser() async {
+    await leaderboardService.demarrerPartie();
+    if (!mounted) return;
     setState(() {
       _etape = 0;
       _nombreErreurs = 0;
@@ -125,12 +176,17 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
       _scoreEnvoiTermine = false;
       _scoreEnvoiReussi = false;
       _erreurScore = null;
+      _resetCompteur++;
     });
-    leaderboardService.demarrerPartie();
+    _effacerProgression();
   }
+
+  // ── Build ──
 
   @override
   Widget build(BuildContext context) {
+    final partieTerminee = _etape >= conceptsObjet.length;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: LayoutBuilder(
@@ -166,7 +222,7 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                           height: imageHeight * 0.265,
                           child: Padding(
                             padding: EdgeInsets.all(8 * imageScale),
-                            child: _etape >= conceptsObjet.length
+                            child: partieTerminee
                                 ? _ecranTermine(uiScale)
                                 : _tiroirOuvert
                                 ? _ecranConcept(conceptsObjet[_etape], uiScale)
@@ -178,19 +234,33 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                   ),
                 ),
               ),
+              // Bouton retour
               SafeArea(
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: machineAction(
                     tooltip: 'Retour au menu',
                     icone: Icons.arrow_back,
-                    onPressed:
-                        _etape >= conceptsObjet.length && !_scoreEnvoiTermine
+                    onPressed: partieTerminee && !_scoreEnvoiTermine
                         ? null
                         : () => context.go('/'),
                   ),
                 ),
               ),
+              // Chronomètre
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Chronometre(
+                      key: ValueKey(_resetCompteur),
+                      actif: !partieTerminee,
+                    ),
+                  ),
+                ),
+              ),
+              // Bouton réinitialiser
               SafeArea(
                 child: Align(
                   alignment: Alignment.topRight,

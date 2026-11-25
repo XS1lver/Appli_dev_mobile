@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
+import '../../partage/widgets/chronometre.dart';
 import '../../partage/widgets/ecran_crash_transition.dart';
 import 'ecran_machine.dart';
 import 'panneau_superieur.dart';
@@ -104,6 +105,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           'PANNEAU DE CONTRÔLE',
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.white70,
             fontSize: 14,
@@ -111,6 +113,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
           ),
         ),
         actions: [
+          const Center(child: Chronometre()),
           IconButton(
             tooltip: 'Aller au panneau supérieur (diagnostic)',
             icon: const Icon(Icons.monitor, color: Colors.white),

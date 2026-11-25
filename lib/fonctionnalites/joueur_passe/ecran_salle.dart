@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../partage/widgets/chronometre.dart';
 import 'ecran_machine.dart';
 
 class EcranSalle extends StatelessWidget {
@@ -74,6 +76,17 @@ class EcranSalle extends StatelessWidget {
                     context.go('/');
                   }
                 },
+              ),
+            ),
+          ),
+
+          // Chronomètre partagé
+          const SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Chronometre(),
               ),
             ),
           ),

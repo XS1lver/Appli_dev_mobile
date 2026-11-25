@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
+import '../../partage/widgets/chronometre.dart';
 import '../../partage/widgets/ecran_crash_transition.dart';
 import 'panneau_inferieur.dart';
 
@@ -27,6 +28,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           'DIAGNOSTIC SYSTÈME',
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.white70,
             fontSize: 14,
@@ -34,6 +36,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
           ),
         ),
         actions: [
+          const Center(child: Chronometre()),
           IconButton(
             tooltip: 'Aller au panneau inférieur (commandes)',
             icon: const Icon(Icons.tune, color: Colors.white),

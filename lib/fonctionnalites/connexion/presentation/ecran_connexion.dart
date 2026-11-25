@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../partage/modeles/scenario_demarrage.dart';
 import '../../../partage/modeles/score_leaderboard.dart';
 import '../../../partage/services/leaderboard_service.dart';
 
-class EcranConnexion extends StatefulWidget {
+class EcranConnexion extends ConsumerStatefulWidget {
   const EcranConnexion({super.key});
 
   @override
-  State<EcranConnexion> createState() => _EcranConnexionState();
+  ConsumerState<EcranConnexion> createState() => _EcranConnexionState();
 }
 
-class _EcranConnexionState extends State<EcranConnexion> {
+class _EcranConnexionState extends ConsumerState<EcranConnexion> {
   final _pseudoController = TextEditingController();
   final _rechercheController = TextEditingController();
   List<ScoreLeaderboard> _scores = [];
   ScoreLeaderboard? _joueurRecherche;
+  String? _routeEnCours;
   bool _chargementClassement = true;
   bool _rechercheEffectuee = false;
   bool _chargementRecherche = false;
@@ -36,6 +39,10 @@ class _EcranConnexionState extends State<EcranConnexion> {
 
   Future<void> _chargerDonneesInitiales() async {
     _pseudoController.text = await leaderboardService.chargerPseudo();
+    final route = await leaderboardService.chargerRouteEnCours();
+    if (mounted) {
+      setState(() => _routeEnCours = route);
+    }
     await _chargerClassement();
   }
 
@@ -93,11 +100,29 @@ class _EcranConnexionState extends State<EcranConnexion> {
 
     await leaderboardService.enregistrerPseudo(pseudo);
     await leaderboardService.demarrerPartie();
+    ref.read(scenarioDemarrageProvider.notifier).reinitialiser();
+    final route = chapitre2
+        ? (role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur')
+        : (role == 'passe' ? '/passe' : '/futur');
+    await leaderboardService.enregistrerRouteEnCours(route);
     if (!mounted) return;
-    if (chapitre2) {
-      context.go(role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur');
-    } else {
-      context.go(role == 'passe' ? '/passe' : '/futur');
+    context.go(route);
+  }
+
+  String _libelleRoute(String route) {
+    return switch (route) {
+      '/passe' => 'Chapitre 1 — Le Passé',
+      '/futur' => 'Chapitre 1 — Le Futur',
+      '/chapitre2/passe' => 'Chapitre 2 — Le Passé',
+      '/chapitre2/futur' => 'Chapitre 2 — Le Futur',
+      _ => 'Partie sauvegardée',
+    };
+  }
+
+  Future<void> _abandonnerPartie() async {
+    await leaderboardService.effacerRouteEnCours();
+    if (mounted) {
+      setState(() => _routeEnCours = null);
     }
   }
 
@@ -136,6 +161,62 @@ class _EcranConnexionState extends State<EcranConnexion> {
                 ),
               ),
               const SizedBox(height: 32),
+              if (_routeEnCours != null) ...[
+                SizedBox(
+                  width: 420,
+                  child: Card(
+                    color: Colors.teal.withValues(alpha: 0.14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: Colors.tealAccent.withValues(alpha: 0.6)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.play_circle_outline,
+                            color: Colors.tealAccent,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'PARTIE EN COURS',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.tealAccent,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  _libelleRoute(_routeEnCours!),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: () => context.go(_routeEnCours!),
+                            child: const Text('REPRENDRE'),
+                          ),
+                          IconButton(
+                            tooltip: 'Abandonner la partie en cours',
+                            onPressed: _abandonnerPartie,
+                            icon: const Icon(Icons.close, size: 18),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
 
               const Text(
                 'SÉLECTIONNEZ VOTRE VECTEUR TEMPOREL :',

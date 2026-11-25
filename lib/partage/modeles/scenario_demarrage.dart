@@ -1,5 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/leaderboard_service.dart';
 
 final scenarioDemarrageProvider =
     NotifierProvider<ScenarioDemarrageNotifier, ScenarioDemarrageState>(
@@ -27,6 +30,15 @@ class ScenarioDemarrageState {
 }
 
 class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
+  static const int _nombreBoutons = 38;
+  static const _cleDebut = 'ch1_passe_debut';
+  static const _cleEtape = 'ch1_passe_etape';
+  static const _cleErreurs = 'ch1_passe_erreurs';
+  static const _cleBoutons = 'ch1_passe_boutons';
+  static const _cleCode = 'ch1_passe_code';
+  static const _cleMessage = 'ch1_passe_message';
+  static const _cleEvenement = 'ch1_passe_evenement';
+
   static const List<int> _sequence = [0, 1, 16, 18, 28, 32];
   static const List<String> _codes = [
     'PWR-01',
@@ -57,6 +69,8 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     '→ → ↑',
   ];
 
+  bool _aInteragi = false;
+
   static String _codePourEtape(int etape) {
     if (etape >= 6) return _codesDeverrouillage[3];
     if (etape >= 4) return _codesDeverrouillage[2];
@@ -64,9 +78,8 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     return _codesDeverrouillage[0];
   }
 
-  @override
-  ScenarioDemarrageState build() => ScenarioDemarrageState(
-    boutonsActifs: List.filled(38, false),
+  ScenarioDemarrageState _etatInitial() => ScenarioDemarrageState(
+    boutonsActifs: List.filled(_nombreBoutons, false),
     etape: 0,
     nombreErreurs: 0,
     code: 'ERR-00',
@@ -75,10 +88,72 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     codeDeverrouillage: _codesDeverrouillage[0],
   );
 
+  @override
+  ScenarioDemarrageState build() {
+    _aInteragi = false;
+    Future.microtask(_chargerProgression);
+    return _etatInitial();
+  }
+
+  Future<void> _chargerProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutSauvegarde = prefs.getInt(_cleDebut);
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    if (_aInteragi || !ref.mounted) return;
+
+    if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
+      final boutonsStr = prefs.getString(_cleBoutons);
+      if (boutonsStr != null && boutonsStr.length == _nombreBoutons) {
+        final etape = (prefs.getInt(_cleEtape) ?? 0).clamp(0, _sequence.length);
+        state = ScenarioDemarrageState(
+          boutonsActifs: boutonsStr.split('').map((c) => c == '1').toList(),
+          etape: etape,
+          nombreErreurs: prefs.getInt(_cleErreurs) ?? 0,
+          code: prefs.getString(_cleCode) ?? 'ERR-00',
+          message:
+              prefs.getString(_cleMessage) ??
+              'En attente des commandes de démarrage.',
+          dernierEvenement:
+              prefs.getString(_cleEvenement) ?? 'AUCUNE COMMANDE',
+          codeDeverrouillage: _codePourEtape(etape),
+        );
+      }
+    } else {
+      await _effacerProgression();
+    }
+  }
+
+  Future<void> _sauvegarderProgression(ScenarioDemarrageState etat) async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
+    await prefs.setInt(_cleEtape, etat.etape);
+    await prefs.setInt(_cleErreurs, etat.nombreErreurs);
+    await prefs.setString(
+      _cleBoutons,
+      etat.boutonsActifs.map((b) => b ? '1' : '0').join(),
+    );
+    await prefs.setString(_cleCode, etat.code);
+    await prefs.setString(_cleMessage, etat.message);
+    await prefs.setString(_cleEvenement, etat.dernierEvenement);
+  }
+
+  Future<void> _effacerProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cleDebut);
+    await prefs.remove(_cleEtape);
+    await prefs.remove(_cleErreurs);
+    await prefs.remove(_cleBoutons);
+    await prefs.remove(_cleCode);
+    await prefs.remove(_cleMessage);
+    await prefs.remove(_cleEvenement);
+  }
+
   void manipulerBouton(int index) {
-    if (_sequence.take(state.etape).contains(index)){
+    if (_sequence.take(state.etape).contains(index)) {
       return;
     }
+    _aInteragi = true;
     final boutonsActifs = [...state.boutonsActifs];
     boutonsActifs[index] = !boutonsActifs[index];
     final evenement =
@@ -95,6 +170,7 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
         dernierEvenement: evenement,
         codeDeverrouillage: state.codeDeverrouillage,
       );
+      _sauvegarderProgression(state);
       return;
     }
 
@@ -109,6 +185,7 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
         dernierEvenement: evenement,
         codeDeverrouillage: state.codeDeverrouillage,
       );
+      _sauvegarderProgression(state);
       return;
     }
 
@@ -125,13 +202,14 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
         dernierEvenement: evenement,
         codeDeverrouillage: codeDeverrouillage,
       );
+      _sauvegarderProgression(state);
       return;
     }
 
     // Commande incorrecte : réinitialisation et retour haptique
     HapticFeedback.heavyImpact();
     state = ScenarioDemarrageState(
-      boutonsActifs: List.filled(38, false),
+      boutonsActifs: List.filled(_nombreBoutons, false),
       etape: 0,
       nombreErreurs: state.nombreErreurs + 1,
       code: 'ERR-01',
@@ -139,9 +217,12 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
       dernierEvenement: 'ERREUR : COMMANDE INATTENDUE',
       codeDeverrouillage: _codesDeverrouillage[0],
     );
+    _sauvegarderProgression(state);
   }
 
   void reinitialiser() {
-    state = build();
+    _aInteragi = true;
+    state = _etatInitial();
+    _effacerProgression();
   }
 }

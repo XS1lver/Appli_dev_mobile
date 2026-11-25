@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../partage/widgets/chronometre.dart';
 import 'panneau_superieur.dart';
 import 'panneau_inferieur.dart';
 
@@ -30,12 +32,19 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
         iconTheme: const IconThemeData(color: Colors.white, size: 28),
         title: const Text(
           'UNITÉ M-04',
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.white70,
             fontSize: 14,
             letterSpacing: 1.5,
           ),
         ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: Chronometre()),
+          ),
+        ],
       ),
       extendBodyBehindAppBar: true,
       body: Center(

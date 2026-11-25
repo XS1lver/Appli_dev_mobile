@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../partage/services/leaderboard_service.dart';
+import '../../partage/widgets/chronometre.dart';
 import '../../partage/widgets/ecran_crash_transition.dart';
 import 'donnees_manuel.dart';
 import 'pad_deverrouillage.dart';
@@ -15,6 +17,8 @@ class EcranZoomMachine extends StatefulWidget {
 class _EcranZoomMachineState extends State<EcranZoomMachine> {
   static const double _imageWidth = 821;
   static const double _imageHeight = 1915;
+  static const _cleDebut = 'ch1_futur_debut';
+  static const _clePage = 'ch1_futur_page';
 
   int _page = 0;
   late List<bool> _pagesDeverrouillees;
@@ -31,25 +35,55 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
 
   Future<void> _chargerEtatDeverrouillage() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      for (int i = 1; i < pagesManuel.length; i++) {
-        _pagesDeverrouillees[i] =
-            prefs.getBool('page_deverrouillee_$i') ?? false;
-      }
-      _chargementTermine = true;
-    });
+    final debutSauvegarde = prefs.getInt(_cleDebut);
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+
+    if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
+      if (!mounted) return;
+      setState(() {
+        for (int i = 1; i < pagesManuel.length; i++) {
+          _pagesDeverrouillees[i] =
+              prefs.getBool('page_deverrouillee_$i') ?? false;
+        }
+        _page = (prefs.getInt(_clePage) ?? 0).clamp(0, pagesManuel.length - 1);
+        _chargementTermine = true;
+      });
+    } else {
+      await _effacerSauvegarde(prefs);
+      if (!mounted) return;
+      setState(() {
+        _chargementTermine = true;
+      });
+    }
   }
 
   Future<void> _sauvegarderDeverrouillage(int pageIndex) async {
     final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
     await prefs.setBool('page_deverrouillee_$pageIndex', true);
+    await prefs.setInt(_clePage, _page);
+  }
+
+  Future<void> _sauvegarderPageCourante() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
+    await prefs.setInt(_clePage, _page);
+  }
+
+  Future<void> _effacerSauvegarde(SharedPreferences prefs) async {
+    await prefs.remove(_cleDebut);
+    await prefs.remove(_clePage);
+    for (int i = 1; i < pagesManuel.length; i++) {
+      await prefs.remove('page_deverrouillee_$i');
+    }
   }
 
   Future<void> _reinitialiserManuel() async {
     final prefs = await SharedPreferences.getInstance();
-    for (int i = 1; i < pagesManuel.length; i++) {
-      await prefs.remove('page_deverrouillee_$i');
-    }
+    await _effacerSauvegarde(prefs);
+    if (!mounted) return;
     setState(() {
       _pagesDeverrouillees = List.filled(pagesManuel.length, false);
       _pagesDeverrouillees[0] = true;
@@ -65,6 +99,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
       _page = nouvellePage;
       _saisieEnCours = [];
     });
+    _sauvegarderPageCourante();
   }
 
   void _entrerDirection(String direction) {
@@ -185,6 +220,15 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                     tooltip: 'Retour',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  ),
+                ),
+              ),
+              const SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Chronometre(),
                   ),
                 ),
               ),

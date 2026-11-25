@@ -13,9 +13,13 @@ class LeaderboardService {
   static const _pseudoKey = 'leaderboard_pseudo';
   static const _debutPartieKey = 'leaderboard_debut_partie_ms';
   static const _scoreEnAttenteKey = 'leaderboard_score_en_attente';
+  static const _routeEnCoursKey = 'partie_en_cours_route';
 
   final http.Client _client = http.Client();
+  int? _debutPartieMs;
   String? derniereErreur;
+
+  int? get debutPartieMs => _debutPartieMs;
 
   String get apiRoot {
     if (_apiRootOverride.isNotEmpty) return _apiRootOverride;
@@ -35,12 +39,43 @@ class LeaderboardService {
     await preferences.setString(_pseudoKey, pseudo.trim());
   }
 
+  Future<int> chargerDebutPartie() async {
+    if (_debutPartieMs != null) return _debutPartieMs!;
+    final preferences = await SharedPreferences.getInstance();
+    var debut = preferences.getInt(_debutPartieKey);
+    if (debut == null) {
+      debut = DateTime.now().millisecondsSinceEpoch;
+      await preferences.setInt(_debutPartieKey, debut);
+    }
+    _debutPartieMs = debut;
+    return debut;
+  }
+
   Future<void> demarrerPartie() async {
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setInt(
-      _debutPartieKey,
-      DateTime.now().millisecondsSinceEpoch,
-    );
+    final maintenant = DateTime.now().millisecondsSinceEpoch;
+    _debutPartieMs = maintenant;
+    await preferences.setInt(_debutPartieKey, maintenant);
+    await preferences.remove(_scoreEnAttenteKey);
+  }
+
+  Future<void> enregistrerRouteEnCours(String route) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_routeEnCoursKey, route);
+  }
+
+  Future<String?> chargerRouteEnCours() async {
+    final preferences = await SharedPreferences.getInstance();
+    final route = preferences.getString(_routeEnCoursKey);
+    if (route == null || preferences.getInt(_debutPartieKey) == null) {
+      return null;
+    }
+    return route;
+  }
+
+  Future<void> effacerRouteEnCours() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_routeEnCoursKey);
   }
 
   Future<bool> terminerPartie() async {
@@ -48,7 +83,7 @@ class LeaderboardService {
     derniereErreur = null;
     var scoreEnAttente = preferences.getString(_scoreEnAttenteKey);
     if (scoreEnAttente == null) {
-      final debutMs = preferences.getInt(_debutPartieKey);
+      final debutMs = _debutPartieMs ?? preferences.getInt(_debutPartieKey);
       final pseudo = preferences.getString(_pseudoKey)?.trim() ?? '';
       if (debutMs == null) {
         derniereErreur = 'Le début de partie est introuvable. Relancez une partie depuis le menu.';
@@ -77,6 +112,8 @@ class LeaderboardService {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         await preferences.remove(_scoreEnAttenteKey);
         await preferences.remove(_debutPartieKey);
+        await preferences.remove(_routeEnCoursKey);
+        _debutPartieMs = null;
         return true;
       }
       try {

@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../partage/modeles/scenario_objet.dart';
 import '../../partage/services/leaderboard_service.dart';
+import '../../partage/widgets/chronometre.dart';
 import 'constantes_chapitre2.dart';
 
 class EcranChapitre2Futur extends StatefulWidget {
@@ -19,6 +21,12 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
   static const double _imageHeight = 1915;
   static const double _zoom = 1.7;
 
+  // ── Clés de persistance ──
+  static const _cleDebut = 'ch2_futur_debut';
+  static const _cleEtape = 'ch2_futur_etape';
+  static const _cleErreurs = 'ch2_futur_erreurs';
+  static const _cleNotion = 'ch2_futur_notion';
+
   int _etape = 0;
   int _nombreErreurs = 0;
   bool _notionRecue = false;
@@ -26,6 +34,51 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
   bool _scoreEnvoiReussi = false;
   String? _erreurScore;
   String? _message;
+  int _resetCompteur = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    leaderboardService.enregistrerRouteEnCours('/chapitre2/futur');
+    _chargerProgression();
+  }
+
+  // ── Persistance ──
+
+  Future<void> _chargerProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutSauvegarde = prefs.getInt(_cleDebut);
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
+      if (!mounted) return;
+      setState(() {
+        _etape = prefs.getInt(_cleEtape) ?? 0;
+        _nombreErreurs = prefs.getInt(_cleErreurs) ?? 0;
+        _notionRecue = prefs.getBool(_cleNotion) ?? false;
+      });
+    } else {
+      _effacerProgression();
+    }
+  }
+
+  Future<void> _sauvegarderProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
+    await prefs.setInt(_cleEtape, _etape);
+    await prefs.setInt(_cleErreurs, _nombreErreurs);
+    await prefs.setBool(_cleNotion, _notionRecue);
+  }
+
+  Future<void> _effacerProgression() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cleDebut);
+    await prefs.remove(_cleEtape);
+    await prefs.remove(_cleErreurs);
+    await prefs.remove(_cleNotion);
+  }
+
+  // ── Logique de jeu ──
 
   Future<void> _configurer(String choix) async {
     final concept = conceptsObjet[_etape];
@@ -36,12 +89,19 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
         _notionRecue = false;
         _message = 'Boîte configurée. Dictez le prochain code au Passé.';
       });
-      if (partieTerminee) await _synchroniserScore();
+      if (partieTerminee) {
+        _effacerProgression();
+        await leaderboardService.effacerRouteEnCours();
+        await _synchroniserScore();
+      } else {
+        _sauvegarderProgression();
+      }
     } else {
       setState(() {
         _nombreErreurs++;
         _message = 'Configuration incorrecte. Écoutez à nouveau le Passé.';
       });
+      _sauvegarderProgression();
     }
   }
 
@@ -66,7 +126,9 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
     });
   }
 
-  void _reinitialiser() {
+  Future<void> _reinitialiser() async {
+    await leaderboardService.demarrerPartie();
+    if (!mounted) return;
     setState(() {
       _etape = 0;
       _nombreErreurs = 0;
@@ -75,9 +137,12 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
       _scoreEnvoiTermine = false;
       _scoreEnvoiReussi = false;
       _erreurScore = null;
+      _resetCompteur++;
     });
-    leaderboardService.demarrerPartie();
+    _effacerProgression();
   }
+
+  // ── Build ──
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +196,7 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                   ),
                 ),
               ),
+              // Bouton retour
               SafeArea(
                 child: Align(
                   alignment: Alignment.topLeft,
@@ -143,6 +209,20 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                   ),
                 ),
               ),
+              // Chronomètre
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Chronometre(
+                      key: ValueKey(_resetCompteur),
+                      actif: !termine,
+                    ),
+                  ),
+                ),
+              ),
+              // Bouton réinitialiser
               SafeArea(
                 child: Align(
                   alignment: Alignment.topRight,
@@ -214,10 +294,13 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                   color: cyanMachine,
                   child: InkWell(
                     key: const ValueKey('notion-recue'),
-                    onTap: () => setState(() {
-                      _notionRecue = true;
-                      _message = null;
-                    }),
+                    onTap: () {
+                      setState(() {
+                        _notionRecue = true;
+                        _message = null;
+                      });
+                      _sauvegarderProgression();
+                    },
                     child: Center(
                       child: Text(
                         'J\u2019AI REÇU LA NOTION DU PASSÉ',
