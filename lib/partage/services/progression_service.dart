@@ -16,7 +16,7 @@ class ProgressionService {
   // TODO: Remplacer par l'URL réelle de ton endpoint backend
   static const String _urlEndpoint = 'https://TON_SERVEUR/api/progression';
 
-  Future<bool> envoyerProgression(RapportProgression rapport) async {
+  Future<bool> envoyerProgression(EtatSauvegardeJoueur rapport) async {
     try {
       final response = await http
           .post(
@@ -38,7 +38,7 @@ class ProgressionService {
     return false;
   }
 
-  Future<void> _ajouterFileAttente(RapportProgression rapport) async {
+  Future<void> _ajouterFileAttente(EtatSauvegardeJoueur rapport) async {
     final prefs = await SharedPreferences.getInstance();
     final liste = prefs.getStringList(_cleFileAttente) ?? [];
     liste.add(jsonEncode(rapport.toJson()));
