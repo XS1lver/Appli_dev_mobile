@@ -5,9 +5,9 @@ const path = require('node:path');
 const MAX_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 function createApp({
-  scoresFile = path.join(__dirname, 'scores.json'),
-  questionsFile = path.join(__dirname, 'questions.json'),
-  chapter1File = path.join(__dirname, 'chapitre 1.json'),
+  scoresFile = path.join(__dirname, 'json/scores.json'),
+  questionsFile = path.join(__dirname, 'json/chapitre2.json'),
+  chapter1File = path.join(__dirname, 'json/chapitre1.json'),
 } = {}) {
   const app = express();
   let operationQueue = Promise.resolve();
