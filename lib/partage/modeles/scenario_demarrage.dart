@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'scenario_chapitre1.dart';
+import '../services/chapitre1_service.dart';
 import '../services/leaderboard_service.dart';
 
 final scenarioDemarrageProvider =
@@ -16,7 +18,11 @@ class ScenarioDemarrageState {
   final String code;
   final String message;
   final String dernierEvenement;
-  final String? codeDeverrouillage; // Code à communiquer au futur quand une étape est validée
+  final String?
+  codeDeverrouillage; // Code à communiquer au futur quand une étape est validée
+  final bool chargement;
+  final bool verificationEnCours;
+  final String? erreurChargement;
 
   const ScenarioDemarrageState({
     required this.boutonsActifs,
@@ -26,11 +32,13 @@ class ScenarioDemarrageState {
     required this.message,
     required this.dernierEvenement,
     this.codeDeverrouillage,
+    this.chargement = false,
+    this.verificationEnCours = false,
+    this.erreurChargement,
   });
 }
 
 class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
-  static const int _nombreBoutons = 38;
   static const _cleDebut = 'ch1_passe_debut';
   static const _cleEtape = 'ch1_passe_etape';
   static const _cleErreurs = 'ch1_passe_erreurs';
@@ -39,60 +47,51 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
   static const _cleMessage = 'ch1_passe_message';
   static const _cleEvenement = 'ch1_passe_evenement';
 
-  static const List<int> _sequence = [0, 1, 16, 18, 28, 32];
-  static const List<String> _codes = [
-    'PWR-01',
-    'PWR-02',
-    'CAL-01',
-    'CAL-OK',
-    'KEY-01',
-    'M-04 OK',
-  ];
-  static const List<String> _messages = [
-    'Relais gauche armé. Activez le relais droit.',
-    'Alimentation stable. Calibration des molettes.',
-    'Axe gauche calibré. Pressez la molette droite.',
-    'Calibration validée. Initialisation du clavier.',
-    'Première touche reconnue. Confirmez à droite.',
-    'Unité opérationnelle. Démarrage terminé.',
-  ];
-
-  /// Codes de déverrouillage que le passé communique au futur IRL.
-  /// - Étape initiale (0-1) : '↑ ↑ ↓' pour déverrouiller la page 2 du futur (Alimentation).
-  /// - Étape 2 validée (2-3) : '← → ←' pour déverrouiller la page 3 du futur (Calibration).
-  /// - Étape 4 validée (4-5) : '↓ ↑ ↓' pour déverrouiller la page 4 du futur (Validation).
-  /// - Étape 6 validée (6) : '→ → ↑' pour déverrouiller la page 5 du futur (Fin de procédure).
-  static const List<String> _codesDeverrouillage = [
-    '↑ ↑ ↓',
-    '← → ←',
-    '↓ ↑ ↓',
-    '→ → ↑',
-  ];
-
   bool _aInteragi = false;
+  ScenarioChapitre1? _donnees;
 
-  static String _codePourEtape(int etape) {
-    if (etape >= 6) return _codesDeverrouillage[3];
-    if (etape >= 4) return _codesDeverrouillage[2];
-    if (etape >= 2) return _codesDeverrouillage[1];
-    return _codesDeverrouillage[0];
-  }
+  int get nombreEtapes => _donnees?.boutonsAActiver.length ?? 0;
 
-  ScenarioDemarrageState _etatInitial() => ScenarioDemarrageState(
-    boutonsActifs: List.filled(_nombreBoutons, false),
+  ScenarioDemarrageState _etatInitial({
+    bool chargement = false,
+    String? erreurChargement,
+  }) => ScenarioDemarrageState(
+    boutonsActifs: List.filled(_donnees?.nombreBoutons ?? 0, false),
     etape: 0,
     nombreErreurs: 0,
-    code: 'ERR-00',
-    message: 'En attente des commandes de démarrage.',
+    code: _donnees?.codeInitial ?? '',
+    message: _donnees?.messageInitial ?? '',
     dernierEvenement: 'AUCUNE COMMANDE',
-    codeDeverrouillage: _codesDeverrouillage[0],
+    codeDeverrouillage: _codePourEtape(0),
+    chargement: chargement,
+    erreurChargement: erreurChargement,
   );
 
   @override
   ScenarioDemarrageState build() {
     _aInteragi = false;
-    Future.microtask(_chargerProgression);
-    return _etatInitial();
+    Future.microtask(chargerConfiguration);
+    return _etatInitial(chargement: true);
+  }
+
+  String? _codePourEtape(int etape) {
+    final donnees = _donnees;
+    if (donnees == null) return null;
+    final index = donnees.codeDeverrouillageParEtape[etape];
+    return donnees.codesDeverrouillage[index];
+  }
+
+  Future<void> chargerConfiguration() async {
+    state = _etatInitial(chargement: true);
+    try {
+      _donnees = await chapitre1Service.charger();
+      if (!ref.mounted) return;
+      state = _etatInitial();
+      await _chargerProgression();
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = _etatInitial(erreurChargement: error.toString());
+    }
   }
 
   Future<void> _chargerProgression() async {
@@ -103,8 +102,8 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
 
     if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
       final boutonsStr = prefs.getString(_cleBoutons);
-      if (boutonsStr != null && boutonsStr.length == _nombreBoutons) {
-        final etape = (prefs.getInt(_cleEtape) ?? 0).clamp(0, _sequence.length);
+      if (boutonsStr != null && boutonsStr.length == _donnees!.nombreBoutons) {
+        final etape = (prefs.getInt(_cleEtape) ?? 0).clamp(0, nombreEtapes);
         state = ScenarioDemarrageState(
           boutonsActifs: boutonsStr.split('').map((c) => c == '1').toList(),
           etape: etape,
@@ -113,8 +112,7 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
           message:
               prefs.getString(_cleMessage) ??
               'En attente des commandes de démarrage.',
-          dernierEvenement:
-              prefs.getString(_cleEvenement) ?? 'AUCUNE COMMANDE',
+          dernierEvenement: prefs.getString(_cleEvenement) ?? 'AUCUNE COMMANDE',
           codeDeverrouillage: _codePourEtape(etape),
         );
       }
@@ -149,8 +147,17 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     await prefs.remove(_cleEvenement);
   }
 
-  void manipulerBouton(int index) {
-    if (_sequence.take(state.etape).contains(index)) {
+  Future<void> manipulerBouton(int index) async {
+    final donnees = _donnees;
+    if (donnees == null ||
+        state.chargement ||
+        state.erreurChargement != null ||
+        state.verificationEnCours ||
+        index < 0 ||
+        index >= donnees.nombreBoutons) {
+      return;
+    }
+    if (donnees.boutonsAActiver.take(state.etape).contains(index)) {
       return;
     }
     _aInteragi = true;
@@ -175,13 +182,13 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
     }
 
     // Si la séquence complète est déjà achevée
-    if (state.etape == _sequence.length) {
+    if (state.etape == donnees.boutonsAActiver.length) {
       state = ScenarioDemarrageState(
         boutonsActifs: boutonsActifs,
         etape: state.etape,
         nombreErreurs: state.nombreErreurs,
         code: state.code,
-        message: 'Unité opérationnelle. Commande enregistrée sans effet.',
+        message: donnees.messageTermine,
         dernierEvenement: evenement,
         codeDeverrouillage: state.codeDeverrouillage,
       );
@@ -189,39 +196,69 @@ class ScenarioDemarrageNotifier extends Notifier<ScenarioDemarrageState> {
       return;
     }
 
-    // Commande attendue pour l'étape en cours
-    if (index == _sequence[state.etape] && boutonsActifs[index]) {
-      final nouvelleEtape = state.etape + 1;
-      final codeDeverrouillage = _codePourEtape(nouvelleEtape);
+    state = ScenarioDemarrageState(
+      boutonsActifs: boutonsActifs,
+      etape: state.etape,
+      nombreErreurs: state.nombreErreurs,
+      code: state.code,
+      message: state.message,
+      dernierEvenement: evenement,
+      codeDeverrouillage: state.codeDeverrouillage,
+      verificationEnCours: true,
+    );
+
+    var correct = false;
+    try {
+      correct = await chapitre1Service.verifierBouton(
+        etape: state.etape,
+        bouton: index,
+      );
+    } catch (_) {
+      if (!ref.mounted) return;
+      boutonsActifs[index] = false;
+      state = ScenarioDemarrageState(
+        boutonsActifs: boutonsActifs,
+        etape: state.etape,
+        nombreErreurs: state.nombreErreurs,
+        code: state.code,
+        message: 'Commande non vérifiée. Serveur indisponible.',
+        dernierEvenement: evenement,
+        codeDeverrouillage: state.codeDeverrouillage,
+      );
+      return;
+    }
+
+    if (!ref.mounted) return;
+    if (correct) {
+      final etapeActuelle = state.etape;
+      final nouvelleEtape = etapeActuelle + 1;
       state = ScenarioDemarrageState(
         boutonsActifs: boutonsActifs,
         etape: nouvelleEtape,
         nombreErreurs: state.nombreErreurs,
-        code: _codes[state.etape],
-        message: _messages[state.etape],
+        code: donnees.codesEtapes[etapeActuelle],
+        message: donnees.messagesEtapes[etapeActuelle],
         dernierEvenement: evenement,
-        codeDeverrouillage: codeDeverrouillage,
+        codeDeverrouillage: _codePourEtape(nouvelleEtape),
       );
-      _sauvegarderProgression(state);
-      return;
+    } else {
+      HapticFeedback.heavyImpact();
+      state = ScenarioDemarrageState(
+        boutonsActifs: List.filled(donnees.nombreBoutons, false),
+        etape: 0,
+        nombreErreurs: state.nombreErreurs + 1,
+        code: donnees.codeErreur,
+        message: donnees.messageErreur,
+        dernierEvenement: 'ERREUR : COMMANDE INATTENDUE',
+        codeDeverrouillage: _codePourEtape(0),
+      );
     }
-
-    // Commande incorrecte : réinitialisation et retour haptique
-    HapticFeedback.heavyImpact();
-    state = ScenarioDemarrageState(
-      boutonsActifs: List.filled(_nombreBoutons, false),
-      etape: 0,
-      nombreErreurs: state.nombreErreurs + 1,
-      code: 'ERR-01',
-      message: 'Commande inattendue. Reprenez la procédure au début.',
-      dernierEvenement: 'ERREUR : COMMANDE INATTENDUE',
-      codeDeverrouillage: _codesDeverrouillage[0],
-    );
     _sauvegarderProgression(state);
   }
 
   void reinitialiser() {
     _aInteragi = true;
+    if (_donnees == null) return;
     state = _etatInitial();
     _effacerProgression();
   }

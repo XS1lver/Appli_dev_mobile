@@ -16,9 +16,54 @@ class PanneauSuperieur extends ConsumerStatefulWidget {
 class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
   static const double _ratioImage = 941 / 1672;
 
+  Widget _ecranConfiguration(
+    BuildContext context,
+    WidgetRef ref, {
+    String? message,
+  }) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: message == null
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Configuration indisponible\n$message',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: ref
+                        .read(scenarioDemarrageProvider.notifier)
+                        .chargerConfiguration,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer'),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scenario = ref.watch(scenarioDemarrageProvider);
+    if (scenario.chargement) {
+      return _ecranConfiguration(context, ref);
+    }
+    if (scenario.erreurChargement != null) {
+      return _ecranConfiguration(
+        context,
+        ref,
+        message: scenario.erreurChargement,
+      );
+    }
+    final nombreEtapes = ref
+        .read(scenarioDemarrageProvider.notifier)
+        .nombreEtapes;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -61,7 +106,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
               final echelle = (largeurImage / 941).clamp(0.4, 1.0);
 
               final bool estErreur = scenario.code.startsWith('ERR-');
-              final bool estTermine = scenario.etape == 6;
+              final bool estTermine = scenario.etape == nombreEtapes;
 
               return Stack(
                 fit: StackFit.expand,
@@ -101,16 +146,19 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                   color: estErreur
                                       ? Colors.redAccent
                                       : (estTermine
-                                          ? Colors.greenAccent
-                                          : const Color(0xFF35D8F2)),
+                                            ? Colors.greenAccent
+                                            : const Color(0xFF35D8F2)),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: (estErreur
-                                              ? Colors.redAccent
-                                              : (estTermine
-                                                  ? Colors.greenAccent
-                                                  : const Color(0xFF35D8F2)))
-                                          .withValues(alpha: 0.8),
+                                      color:
+                                          (estErreur
+                                                  ? Colors.redAccent
+                                                  : (estTermine
+                                                        ? Colors.greenAccent
+                                                        : const Color(
+                                                            0xFF35D8F2,
+                                                          )))
+                                              .withValues(alpha: 0.8),
                                       blurRadius: 4,
                                       spreadRadius: 1,
                                     ),
@@ -127,8 +175,8 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                               color: estErreur
                                   ? Colors.redAccent
                                   : (estTermine
-                                      ? Colors.greenAccent
-                                      : const Color(0xFF35D8F2)),
+                                        ? Colors.greenAccent
+                                        : const Color(0xFF35D8F2)),
                               fontSize: (28 * echelle).clamp(13.0, 24.0),
                               fontWeight: FontWeight.bold,
                               letterSpacing: 1.5,
@@ -141,21 +189,19 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: const Color(0xFF35D8F2).withValues(
-                                  alpha: 0.9,
-                                ),
+                                color: const Color(0xFF35D8F2)
+                                    .withValues(alpha: 0.9),
                                 fontSize: (19 * echelle).clamp(9.0, 15.0),
                                 height: 1.15,
                               ),
                             ),
                           ),
                           Text(
-                            '${scenario.etape}/6  •  ERREURS ${scenario.nombreErreurs}',
+                            '${scenario.etape}/$nombreEtapes  •  ERREURS ${scenario.nombreErreurs}',
                             maxLines: 1,
                             style: TextStyle(
-                              color: const Color(0xFF35D8F2).withValues(
-                                alpha: 0.75,
-                              ),
+                              color: const Color(0xFF35D8F2)
+                                  .withValues(alpha: 0.75),
                               fontSize: (16 * echelle).clamp(8.0, 13.0),
                             ),
                           ),
@@ -167,7 +213,9 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                 vertical: 2 * echelle,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.greenAccent.withValues(alpha: 0.15),
+                                color: Colors.greenAccent.withValues(
+                                  alpha: 0.15,
+                                ),
                                 border: Border.all(
                                   color: Colors.greenAccent,
                                   width: 1.2,
@@ -181,8 +229,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                     'CLÉ FUTUR: ',
                                     style: TextStyle(
                                       color: Colors.greenAccent,
-                                      fontSize:
-                                          (14 * echelle).clamp(8.5, 12.0),
+                                      fontSize: (14 * echelle).clamp(8.5, 12.0),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -190,8 +237,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                     scenario.codeDeverrouillage!,
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontSize:
-                                          (16 * echelle).clamp(9.5, 14.0),
+                                      fontSize: (16 * echelle).clamp(9.5, 14.0),
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 2.0,
                                     ),
@@ -205,9 +251,8 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: const Color(0xFF35D8F2).withValues(
-                                  alpha: 0.75,
-                                ),
+                                color: const Color(0xFF35D8F2)
+                                    .withValues(alpha: 0.75),
                                 fontSize: (14 * echelle).clamp(8.0, 12.0),
                               ),
                             ),
@@ -225,11 +270,12 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                 onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) => const EcranCrashTransition(
-                                        cheminVideo:
-                                            'assets/videos/crash_passe.mp4',
-                                        routeSuivante: '/chapitre2/passe',
-                                      ),
+                                      builder: (_) =>
+                                          const EcranCrashTransition(
+                                            cheminVideo:
+                                                'assets/videos/crash_passe.mp4',
+                                            routeSuivante: '/chapitre2/passe',
+                                          ),
                                     ),
                                   );
                                 },

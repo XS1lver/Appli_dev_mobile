@@ -52,3 +52,59 @@ test('rejette un temps invalide', async (context) => {
   });
   assert.equal(response.status, 400);
 });
+
+test('sert les questions et valide leurs réponses côté serveur', async (context) => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'questions-'));
+  const questionsFile = path.join(directory, 'questions.json');
+  await fs.copyFile(path.join(__dirname, 'questions.json'), questionsFile);
+  const server = createApp({ questionsFile })
+    .listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  context.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api/questions`;
+  const dataset = await fetch(baseUrl).then((response) => response.json());
+  assert.equal(dataset.questions.length, 5);
+  assert.equal('solution' in dataset.questions[0], false);
+
+  const verify = (type, answer) => fetch(`${baseUrl}/obj-101/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, answer }),
+  }).then((response) => response.json());
+
+  assert.deepEqual(await verify('code', 'obj-101'), { correct: true });
+  assert.deepEqual(await verify('choice', 'CapteurNord = Capteur()'), { correct: true });
+  assert.deepEqual(await verify('choice', 'class CapteurNord'), { correct: false });
+});
+
+test('sert le chapitre 1 et vérifie boutons et combinaisons côté serveur', async (context) => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'chapitre1-'));
+  const chapter1File = path.join(directory, 'chapitre 1.json');
+  await fs.copyFile(path.join(__dirname, 'chapitre 1.json'), chapter1File);
+  const server = createApp({ chapter1File }).listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  context.after(async () => {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api/chapitre1`;
+  const chapter = await fetch(baseUrl).then((response) => response.json());
+  assert.equal(chapter.manuel.pages.length, 5);
+  assert.equal(chapter.demarrage.boutonsAActiver.length, 6);
+
+  const verify = (path, body) => fetch(`${baseUrl}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then((response) => response.json());
+
+  assert.deepEqual(await verify('boutons/verifier', { etape: 0, bouton: 0 }), { correct: true });
+  assert.deepEqual(await verify('boutons/verifier', { etape: 0, bouton: 1 }), { correct: false });
+  assert.deepEqual(await verify('combinaisons/verifier', { page: 1, combinaison: ['↑', '↑', '↓'] }), { correct: true });
+  assert.deepEqual(await verify('combinaisons/verifier', { page: 1, combinaison: ['↑', '↓', '↑'] }), { correct: false });
+});

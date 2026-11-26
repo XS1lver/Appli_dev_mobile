@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../partage/modeles/scenario_objet.dart';
 import '../../partage/services/leaderboard_service.dart';
+import '../../partage/services/question_service.dart';
 import '../../partage/widgets/chronometre.dart';
 import 'constantes_chapitre2.dart';
 
@@ -21,10 +22,22 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   static const double _imageHeight = 1672;
   static const double _zoom = 1.2;
   static const _touchKeys = [
-    'O', 'B', 'J', '-',
-    '1', '0', '2', '3',
-    '4', '5', '6', '7',
-    '8', '9', '⌫', 'OK',
+    'O',
+    'B',
+    'J',
+    '-',
+    '1',
+    '0',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '⌫',
+    'OK',
   ];
 
   // ── Clés de persistance ──
@@ -42,12 +55,36 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   String _saisie = '';
   String? _messageErreur;
   int _resetCompteur = 0;
+  List<ConceptObjet> _questions = [];
+  bool _chargementQuestions = true;
+  bool _verificationEnCours = false;
+  String? _erreurQuestions;
 
   @override
   void initState() {
     super.initState();
     leaderboardService.enregistrerRouteEnCours('/chapitre2/passe');
+    _chargerQuestions();
     _chargerProgression();
+  }
+
+  Future<void> _chargerQuestions() async {
+    try {
+      final questions = await questionService.chargerQuestions();
+      if (!mounted) return;
+      setState(() {
+        _questions = questions;
+        _chargementQuestions = false;
+        _erreurQuestions = null;
+        if (_etape > questions.length) _etape = questions.length;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _chargementQuestions = false;
+        _erreurQuestions = error.toString();
+      });
+    }
   }
 
   // ── Persistance ──
@@ -87,7 +124,8 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
 
   // ── Logique de jeu ──
 
-  void _toucherTouche(String touche) {
+  Future<void> _toucherTouche(String touche) async {
+    if (_verificationEnCours) return;
     if (touche == '⌫') {
       setState(() {
         if (_saisie.isNotEmpty) {
@@ -101,20 +139,43 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
     if (touche == 'OK') {
       if (_saisie.length != 7) {
         setState(() => _messageErreur = 'Code incomplet');
-      } else if (_saisie.toUpperCase() == conceptsObjet[_etape].code) {
-        setState(() {
-          _tiroirOuvert = true;
-          _messageErreur = null;
-          _saisie = '';
-        });
-        _sauvegarderProgression();
       } else {
-        setState(() {
-          _nombreErreurs++;
-          _messageErreur = 'Code refusé. Vérifiez le code dicté.';
-          _saisie = '';
-        });
-        _sauvegarderProgression();
+        setState(() => _verificationEnCours = true);
+        var codeCorrect = false;
+        try {
+          codeCorrect = await questionService.verifierReponse(
+            questionId: _questions[_etape].id,
+            type: 'code',
+            answer: _saisie,
+          );
+        } catch (_) {
+          if (mounted) {
+            setState(() {
+              _messageErreur =
+                  'Code non vérifié. Vérifiez la connexion au serveur.';
+            });
+          }
+          return;
+        } finally {
+          if (mounted) setState(() => _verificationEnCours = false);
+        }
+        if (!mounted) return;
+
+        if (codeCorrect) {
+          setState(() {
+            _tiroirOuvert = true;
+            _messageErreur = null;
+            _saisie = '';
+          });
+          _sauvegarderProgression();
+        } else {
+          setState(() {
+            _nombreErreurs++;
+            _messageErreur = 'Code refusé. Vérifiez le code dicté.';
+            _saisie = '';
+          });
+          _sauvegarderProgression();
+        }
       }
       return;
     }
@@ -128,11 +189,11 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   }
 
   Future<void> _transmettreConcept() async {
-    final partieTerminee = _etape + 1 >= conceptsObjet.length;
+    final partieTerminee = _etape + 1 >= _questions.length;
     setState(() {
       _tiroirOuvert = false;
       _messageErreur = null;
-      if (_etape < conceptsObjet.length) _etape++;
+      if (_etape < _questions.length) _etape++;
     });
     if (partieTerminee) {
       _effacerProgression();
@@ -185,7 +246,11 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
 
   @override
   Widget build(BuildContext context) {
-    final partieTerminee = _etape >= conceptsObjet.length;
+    if (_chargementQuestions || _erreurQuestions != null) {
+      return _ecranQuestions();
+    }
+
+    final partieTerminee = _etape >= _questions.length;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -225,7 +290,7 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                             child: partieTerminee
                                 ? _ecranTermine(uiScale)
                                 : _tiroirOuvert
-                                ? _ecranConcept(conceptsObjet[_etape], uiScale)
+                                ? _ecranConcept(_questions[_etape], uiScale)
                                 : _ecranSaisie(uiScale),
                           ),
                         ),
@@ -278,6 +343,43 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
     );
   }
 
+  Widget _ecranQuestions() {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_chargementQuestions)
+                const CircularProgressIndicator()
+              else ...[
+                Text(
+                  'Questions indisponibles${_erreurQuestions == null ? '' : '\n$_erreurQuestions'}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _chargementQuestions = true;
+                      _erreurQuestions = null;
+                    });
+                    _chargerQuestions();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Réessayer'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _ecranSaisie(double scale) {
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -293,7 +395,7 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
               children: [
                 Expanded(
                   child: texteAjuste(
-                    'TIROIR ${_etape + 1} / ${conceptsObjet.length}',
+                    'TIROIR ${_etape + 1} / ${_questions.length}',
                     style: TextStyle(
                       color: cyanMachine,
                       fontSize: 10 * scale,
@@ -474,7 +576,7 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
                 child: SizedBox(
                   height: 22 * scale,
                   child: texteAjuste(
-                    _etape + 1 == conceptsObjet.length
+                    _etape + 1 == _questions.length
                         ? 'NOTION TRANSMISE  /  TERMINER'
                         : 'NOTION TRANSMISE  /  TIROIR SUIVANT',
                     textAlign: TextAlign.center,

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../partage/modeles/scenario_objet.dart';
 import '../../partage/services/leaderboard_service.dart';
+import '../../partage/services/question_service.dart';
 import '../../partage/widgets/chronometre.dart';
 import 'constantes_chapitre2.dart';
 
@@ -35,12 +36,36 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
   String? _erreurScore;
   String? _message;
   int _resetCompteur = 0;
+  List<ConceptObjet> _questions = [];
+  bool _chargementQuestions = true;
+  bool _verificationEnCours = false;
+  String? _erreurQuestions;
 
   @override
   void initState() {
     super.initState();
     leaderboardService.enregistrerRouteEnCours('/chapitre2/futur');
+    _chargerQuestions();
     _chargerProgression();
+  }
+
+  Future<void> _chargerQuestions() async {
+    try {
+      final questions = await questionService.chargerQuestions();
+      if (!mounted) return;
+      setState(() {
+        _questions = questions;
+        _chargementQuestions = false;
+        _erreurQuestions = null;
+        if (_etape > questions.length) _etape = questions.length;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _chargementQuestions = false;
+        _erreurQuestions = error.toString();
+      });
+    }
   }
 
   // ── Persistance ──
@@ -81,9 +106,31 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
   // ── Logique de jeu ──
 
   Future<void> _configurer(String choix) async {
-    final concept = conceptsObjet[_etape];
-    if (choix == concept.solution) {
-      final partieTerminee = _etape + 1 >= conceptsObjet.length;
+    if (_verificationEnCours) return;
+    final question = _questions[_etape];
+    setState(() => _verificationEnCours = true);
+    var correct = false;
+    try {
+      correct = await questionService.verifierReponse(
+        questionId: question.id,
+        type: 'choice',
+        answer: choix,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _message =
+              'Réponse non vérifiée. Vérifiez la connexion au serveur.',
+        );
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _verificationEnCours = false);
+    }
+    if (!mounted) return;
+
+    if (correct) {
+      final partieTerminee = _etape + 1 >= _questions.length;
       setState(() {
         _etape++;
         _notionRecue = false;
@@ -146,8 +193,12 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
 
   @override
   Widget build(BuildContext context) {
-    final termine = _etape >= conceptsObjet.length;
-    final concept = termine ? null : conceptsObjet[_etape];
+    if (_chargementQuestions || _erreurQuestions != null) {
+      return _ecranQuestions();
+    }
+
+    final termine = _etape >= _questions.length;
+    final concept = termine ? null : _questions[_etape];
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -240,6 +291,43 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
     );
   }
 
+  Widget _ecranQuestions() {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_chargementQuestions)
+                const CircularProgressIndicator()
+              else ...[
+                Text(
+                  'Questions indisponibles${_erreurQuestions == null ? '' : '\n$_erreurQuestions'}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _chargementQuestions = true;
+                      _erreurQuestions = null;
+                    });
+                    _chargerQuestions();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Réessayer'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _ecranServeur({
     required ConceptObjet? concept,
     required bool termine,
@@ -284,7 +372,7 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                 ),
               ),
               Text(
-                'BOÎTE ${_etape + 1} / ${conceptsObjet.length}  •  ERREURS $_nombreErreurs',
+                'BOÎTE ${_etape + 1} / ${_questions.length}  •  ERREURS $_nombreErreurs',
                 style: TextStyle(color: Colors.white70, fontSize: 8 * scale),
               ),
               SizedBox(
@@ -359,7 +447,9 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
                         color: Colors.white.withValues(alpha: 0.08),
                         child: InkWell(
                           key: ValueKey('configuration-$index'),
-                          onTap: () => _configurer(choix),
+                          onTap: _verificationEnCours
+                              ? null
+                              : () => _configurer(choix),
                           child: Container(
                             width: double.infinity,
                             alignment: Alignment.centerLeft,
