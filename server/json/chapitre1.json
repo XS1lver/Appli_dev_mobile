@@ -1,0 +1,37 @@
+{
+  "manuel": {
+    "pages": [
+      "UNITÉ M-04 — MANUEL DE SERVICE\nProcédure locale de remise en route.",
+      "01 — ALIMENTATION\nSur le bord supérieur du panneau inférieur, dans le bloc de gauche, activez les deux interrupteurs de gauche à droite. L'écran de diagnostic est sur le panneau supérieur.",
+      "02 — CALIBRATION\nDans le bloc des six molettes rondes en bas à gauche, activez la première puis la troisième molette de la rangée du haut.",
+      "03 — VALIDATION\nSur le clavier rectangulaire en bas à droite, activez la première puis la dernière touche de la rangée supérieure.",
+      "FIN DE PROCÉDURE\nLe code M-04 OK confirme le démarrage. Toute commande inattendue remet les commandes au repos : recommencez à la page 02."
+    ],
+    "combinaisons": [
+      ["↑", "↑", "↓"],
+      ["←", "→", "←"],
+      ["↓", "↑", "↓"],
+      ["→", "→", "↑"]
+    ]
+  },
+  "demarrage": {
+    "nombreBoutons": 38,
+    "boutonsAActiver": [0, 1, 16, 18, 28, 32],
+    "codesEtapes": ["PWR-01", "PWR-02", "CAL-01", "CAL-OK", "KEY-01", "M-04 OK"],
+    "messagesEtapes": [
+      "Relais gauche armé. Activez le relais droit.",
+      "Alimentation stable. Calibration des molettes.",
+      "Axe gauche calibré. Pressez la molette droite.",
+      "Calibration validée. Initialisation du clavier.",
+      "Première touche reconnue. Confirmez à droite.",
+      "Unité opérationnelle. Démarrage terminé."
+    ],
+    "codesDeverrouillage": ["↑ ↑ ↓", "← → ←", "↓ ↑ ↓", "→ → ↑"],
+    "codeDeverrouillageParEtape": [0, 0, 1, 1, 2, 2, 3],
+    "codeInitial": "ERR-00",
+    "messageInitial": "En attente des commandes de démarrage.",
+    "codeErreur": "ERR-01",
+    "messageErreur": "Commande inattendue. Reprenez la procédure au début.",
+    "messageTermine": "Unité opérationnelle. Commande enregistrée sans effet."
+  }
+}

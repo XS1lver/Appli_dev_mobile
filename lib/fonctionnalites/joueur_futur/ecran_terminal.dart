@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../partage/widgets/chronometre.dart';
 import 'ecran_zoom_machine.dart';
 
 /// Écran principal du joueur du futur (vue éloignée de la machine).
@@ -44,6 +45,15 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
                   onTap: () =>
                       _zoomerSurPanneau(const EcranZoomMachine()),
                   child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            const SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Chronometre(),
                 ),
               ),
             ),

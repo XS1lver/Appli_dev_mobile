@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../partage/modeles/scenario_chapitre1.dart';
+import '../../partage/services/chapitre1_service.dart';
+import '../../partage/services/leaderboard_service.dart';
+import '../../partage/widgets/chronometre.dart';
 import '../../partage/widgets/ecran_crash_transition.dart';
 import 'donnees_manuel.dart';
 import 'pad_deverrouillage.dart';
@@ -15,43 +19,96 @@ class EcranZoomMachine extends StatefulWidget {
 class _EcranZoomMachineState extends State<EcranZoomMachine> {
   static const double _imageWidth = 821;
   static const double _imageHeight = 1915;
+  static const _cleDebut = 'ch1_futur_debut';
+  static const _clePage = 'ch1_futur_page';
 
   int _page = 0;
-  late List<bool> _pagesDeverrouillees;
+  List<bool> _pagesDeverrouillees = [];
   bool _chargementTermine = false;
+  bool _verificationEnCours = false;
+  String? _erreurChargement;
+  String? _messageCombinaison;
+  ScenarioChapitre1? _donnees;
   List<String> _saisieEnCours = [];
 
   @override
   void initState() {
     super.initState();
-    _pagesDeverrouillees = List.filled(pagesManuel.length, false);
-    _pagesDeverrouillees[0] = true;
     _chargerEtatDeverrouillage();
   }
 
   Future<void> _chargerEtatDeverrouillage() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      for (int i = 1; i < pagesManuel.length; i++) {
-        _pagesDeverrouillees[i] =
-            prefs.getBool('page_deverrouillee_$i') ?? false;
+    try {
+      final donnees = await chapitre1Service.charger();
+      final prefs = await SharedPreferences.getInstance();
+      final debutSauvegarde = prefs.getInt(_cleDebut);
+      final debutActuel = await leaderboardService.chargerDebutPartie();
+      final pagesDeverrouillees = List.filled(
+        donnees.pagesManuel.length,
+        false,
+      );
+      pagesDeverrouillees[0] = true;
+
+      if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
+        for (int i = 1; i < donnees.pagesManuel.length; i++) {
+          pagesDeverrouillees[i] =
+              prefs.getBool('page_deverrouillee_$i') ?? false;
+        }
+      } else {
+        await _effacerSauvegarde(prefs, donnees.pagesManuel.length);
       }
-      _chargementTermine = true;
-    });
+
+      if (!mounted) return;
+      setState(() {
+        _donnees = donnees;
+        _pagesDeverrouillees = pagesDeverrouillees;
+        _page = (prefs.getInt(_clePage) ?? 0).clamp(
+          0,
+          donnees.pagesManuel.length - 1,
+        );
+        _chargementTermine = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _erreurChargement = error.toString();
+        _chargementTermine = true;
+      });
+    }
   }
 
   Future<void> _sauvegarderDeverrouillage(int pageIndex) async {
     final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
     await prefs.setBool('page_deverrouillee_$pageIndex', true);
+    await prefs.setInt(_clePage, _page);
+  }
+
+  Future<void> _sauvegarderPageCourante() async {
+    final prefs = await SharedPreferences.getInstance();
+    final debutActuel = await leaderboardService.chargerDebutPartie();
+    await prefs.setInt(_cleDebut, debutActuel);
+    await prefs.setInt(_clePage, _page);
+  }
+
+  Future<void> _effacerSauvegarde(
+    SharedPreferences prefs,
+    int nombrePages,
+  ) async {
+    await prefs.remove(_cleDebut);
+    await prefs.remove(_clePage);
+    for (int i = 1; i < nombrePages; i++) {
+      await prefs.remove('page_deverrouillee_$i');
+    }
   }
 
   Future<void> _reinitialiserManuel() async {
     final prefs = await SharedPreferences.getInstance();
-    for (int i = 1; i < pagesManuel.length; i++) {
-      await prefs.remove('page_deverrouillee_$i');
-    }
+    await _effacerSauvegarde(prefs, _donnees!.pagesManuel.length);
+    if (!mounted) return;
     setState(() {
-      _pagesDeverrouillees = List.filled(pagesManuel.length, false);
+      _pagesDeverrouillees = List.filled(_donnees!.pagesManuel.length, false);
       _pagesDeverrouillees[0] = true;
       _page = 0;
       _saisieEnCours = [];
@@ -59,42 +116,66 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
   }
 
   void _changerPage(int direction) {
-    final nouvellePage =
-        (_page + direction).clamp(0, pagesManuel.length - 1);
+    final nouvellePage = (_page + direction).clamp(
+      0,
+      _donnees!.pagesManuel.length - 1,
+    );
     setState(() {
       _page = nouvellePage;
       _saisieEnCours = [];
     });
+    _sauvegarderPageCourante();
   }
 
-  void _entrerDirection(String direction) {
-    if (_page == 0 || _pagesDeverrouillees[_page]) return;
+  Future<void> _entrerDirection(String direction) async {
+    if (_page == 0 || _pagesDeverrouillees[_page] || _verificationEnCours) {
+      return;
+    }
+
+    final saisie = [..._saisieEnCours, direction];
+    final longueurAttendue = _donnees!.combinaisonsPages[_page - 1].length;
+    if (saisie.length < longueurAttendue) {
+      setState(() {
+        _saisieEnCours = saisie;
+        _messageCombinaison = null;
+      });
+      return;
+    }
 
     setState(() {
-      _saisieEnCours.add(direction);
-
-      final combinaisonAttendue = combinaisonsPages[_page - 1];
-
-      bool correspondJusquIci = true;
-      for (int i = 0; i < _saisieEnCours.length; i++) {
-        if (i >= combinaisonAttendue.length ||
-            _saisieEnCours[i] != combinaisonAttendue[i]) {
-          correspondJusquIci = false;
-          break;
-        }
+      _saisieEnCours = saisie;
+      _verificationEnCours = true;
+      _messageCombinaison = null;
+    });
+    var correct = false;
+    try {
+      correct = await chapitre1Service.verifierCombinaison(
+        page: _page,
+        combinaison: saisie,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saisieEnCours = [];
+          _messageCombinaison =
+              'Combinaison non vérifiée. Serveur indisponible.';
+        });
       }
+      return;
+    } finally {
+      if (mounted) setState(() => _verificationEnCours = false);
+    }
 
-      if (!correspondJusquIci) {
-        _saisieEnCours = [];
-        return;
-      }
-
-      if (_saisieEnCours.length == combinaisonAttendue.length) {
+    if (!mounted) return;
+    setState(() {
+      _saisieEnCours = [];
+      if (correct) {
         _pagesDeverrouillees[_page] = true;
-        _saisieEnCours = [];
-        _sauvegarderDeverrouillage(_page);
+      } else {
+        _messageCombinaison = 'Combinaison incorrecte.';
       }
     });
+    if (correct) _sauvegarderDeverrouillage(_page);
   }
 
   @override
@@ -103,6 +184,35 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
       return const Scaffold(
         backgroundColor: Colors.black,
         body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_erreurChargement != null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Manuel indisponible\n$_erreurChargement',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _chargementTermine = false;
+                    _erreurChargement = null;
+                  });
+                  _chargerEtatDeverrouillage();
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('Réessayer'),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -188,6 +298,15 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                   ),
                 ),
               ),
+              const SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: Chronometre(),
+                  ),
+                ),
+              ),
               SafeArea(
                 child: Align(
                   alignment: Alignment.topRight,
@@ -220,7 +339,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
         ),
         SizedBox(height: 6 * imageScale),
         Text(
-          'PAGE ${_page + 1} / ${pagesManuel.length}',
+          'PAGE ${_page + 1} / ${_donnees!.pagesManuel.length}',
           style: TextStyle(
             color: bleuEcranFutur.withValues(alpha: 0.75),
             fontSize: 10 * imageScale,
@@ -231,7 +350,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
         Expanded(
           child: SingleChildScrollView(
             child: Text(
-              pagesManuel[_page],
+              _donnees!.pagesManuel[_page],
               style: TextStyle(
                 color: bleuEcranFutur,
                 fontSize: 12 * imageScale,
@@ -241,7 +360,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
           ),
         ),
         // Bouton de transition vers le Chapitre 2 sur la dernière page
-        if (_page == pagesManuel.length - 1) ...[
+        if (_page == _donnees!.pagesManuel.length - 1) ...[
           SizedBox(height: 6 * imageScale),
           SizedBox(
             width: double.infinity,
@@ -277,14 +396,14 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
   }
 
   Widget _construireEcranVerrouille(double imageScale) {
-    final combinaisonAttendue = combinaisonsPages[_page - 1];
+    final longueurCombinaison = _donnees!.combinaisonsPages[_page - 1].length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Text(
-          'PAGE ${_page + 1} / ${pagesManuel.length}',
+          'PAGE ${_page + 1} / ${_donnees!.pagesManuel.length}',
           style: TextStyle(
             color: bleuEcranFutur.withValues(alpha: 0.75),
             fontSize: 10 * imageScale,
@@ -309,7 +428,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
         ),
         SizedBox(height: 4 * imageScale),
         Text(
-          'Entrez la combinaison',
+          _messageCombinaison ?? 'Entrez la combinaison',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: bleuEcranFutur.withValues(alpha: 0.6),
@@ -319,7 +438,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
         SizedBox(height: 6 * imageScale),
         Expanded(
           child: PadDeverrouillage(
-            longueurCombinaison: combinaisonAttendue.length,
+            longueurCombinaison: longueurCombinaison,
             saisieEnCours: _saisieEnCours,
             onDirection: _entrerDirection,
             imageScale: imageScale,

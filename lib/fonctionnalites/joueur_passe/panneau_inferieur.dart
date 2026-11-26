@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../partage/modeles/scenario_demarrage.dart';
+import '../../partage/widgets/chronometre.dart';
 import '../../partage/widgets/ecran_crash_transition.dart';
 import 'ecran_machine.dart';
 import 'panneau_superieur.dart';
@@ -19,6 +20,34 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
 
   void _manipulerBouton(int index) {
     ref.read(scenarioDemarrageProvider.notifier).manipulerBouton(index);
+  }
+
+  Widget _ecranConfiguration({String? message}) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: message == null
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Configuration indisponible\n$message',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: ref
+                        .read(scenarioDemarrageProvider.notifier)
+                        .chargerConfiguration,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer'),
+                  ),
+                ],
+              ),
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -50,10 +79,12 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
       final index = premierIndex + decalage;
 
       return Positioned(
-        left: largeur * gauche +
+        left:
+            largeur * gauche +
             colonne * largeurBouton +
             (largeurBouton - largeurZone) / 2,
-        top: hauteur * haut +
+        top:
+            hauteur * haut +
             ligne * hauteurBouton +
             (hauteurBouton - hauteurZone) / 2,
         width: largeurZone,
@@ -92,9 +123,16 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
   @override
   Widget build(BuildContext context) {
     final scenario = ref.watch(scenarioDemarrageProvider);
+    if (scenario.chargement) return _ecranConfiguration();
+    if (scenario.erreurChargement != null) {
+      return _ecranConfiguration(message: scenario.erreurChargement);
+    }
     final etatsBoutons = scenario.boutonsActifs;
+    final nombreEtapes = ref
+        .read(scenarioDemarrageProvider.notifier)
+        .nombreEtapes;
     final bool estErreur = scenario.code.startsWith('ERR-');
-    final bool estTermine = scenario.etape == 6;
+    final bool estTermine = scenario.etape == nombreEtapes;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -104,6 +142,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           'PANNEAU DE CONTRÔLE',
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.white70,
             fontSize: 14,
@@ -111,6 +150,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
           ),
         ),
         actions: [
+          const Center(child: Chronometre()),
           IconButton(
             tooltip: 'Aller au panneau supérieur (diagnostic)',
             icon: const Icon(Icons.monitor, color: Colors.white),
@@ -144,7 +184,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         fit: BoxFit.fill,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.585,
                         haut: 0.412,
                         largeurGrille: 0.12,
@@ -155,7 +196,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         etatsBoutons: etatsBoutons,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.73,
                         haut: 0.412,
                         largeurGrille: 0.12,
@@ -166,7 +208,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         etatsBoutons: etatsBoutons,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.16,
                         haut: 0.49,
                         largeurGrille: 0.32,
@@ -177,7 +220,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         etatsBoutons: etatsBoutons,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.16,
                         haut: 0.64,
                         largeurGrille: 0.30,
@@ -190,7 +234,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         estRond: true,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.51,
                         haut: 0.54,
                         largeurGrille: 0.19,
@@ -201,7 +246,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         etatsBoutons: etatsBoutons,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.715,
                         haut: 0.54,
                         largeurGrille: 0.19,
@@ -212,7 +258,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         etatsBoutons: etatsBoutons,
                       ),
                       ..._grilleBoutons(
-                        w, h,
+                        w,
+                        h,
                         gauche: 0.53,
                         haut: 0.653,
                         largeurGrille: 0.36,
@@ -237,7 +284,10 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
             bottom: 16,
             child: SafeArea(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.88),
                   borderRadius: BorderRadius.circular(10),
@@ -245,8 +295,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                     color: estErreur
                         ? Colors.redAccent.withValues(alpha: 0.8)
                         : (estTermine
-                            ? Colors.greenAccent.withValues(alpha: 0.8)
-                            : const Color(0xFF35D8F2).withValues(alpha: 0.6)),
+                              ? Colors.greenAccent.withValues(alpha: 0.8)
+                              : const Color(0xFF35D8F2).withValues(alpha: 0.6)),
                     width: 1.2,
                   ),
                   boxShadow: [
@@ -266,13 +316,13 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                           estErreur
                               ? Icons.warning_amber_rounded
                               : (estTermine
-                                  ? Icons.check_circle_outline
-                                  : Icons.terminal),
+                                    ? Icons.check_circle_outline
+                                    : Icons.terminal),
                           color: estErreur
                               ? Colors.redAccent
                               : (estTermine
-                                  ? Colors.greenAccent
-                                  : const Color(0xFF35D8F2)),
+                                    ? Colors.greenAccent
+                                    : const Color(0xFF35D8F2)),
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -282,7 +332,8 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     scenario.code,
@@ -290,15 +341,15 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                                       color: estErreur
                                           ? Colors.redAccent
                                           : (estTermine
-                                              ? Colors.greenAccent
-                                              : const Color(0xFF35D8F2)),
+                                                ? Colors.greenAccent
+                                                : const Color(0xFF35D8F2)),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
                                       letterSpacing: 1.0,
                                     ),
                                   ),
                                   Text(
-                                    'Étape ${scenario.etape}/6',
+                                    'Étape ${scenario.etape}/$nombreEtapes',
                                     style: const TextStyle(
                                       color: Colors.white70,
                                       fontSize: 11,
@@ -329,7 +380,9 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                               color: Colors.greenAccent.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
-                                color: Colors.greenAccent.withValues(alpha: 0.6),
+                                color: Colors.greenAccent.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                             ),
                             child: Text(
