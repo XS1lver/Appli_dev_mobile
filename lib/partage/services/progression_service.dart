@@ -13,8 +13,7 @@ final progressionServiceProvider = Provider<ProgressionService>((ref) {
 class ProgressionService {
   static const _cleFileAttente = 'rapports_progression_en_attente';
 
-  // TODO: Remplacer par l'URL réelle de ton endpoint backend
-  static const String _urlEndpoint = 'https://TON_SERVEUR/api/progression';
+  static const String _urlEndpoint = 'https://100.123.75.62:3005/api/progression';
 
   Future<bool> envoyerProgression(EtatSauvegardeJoueur rapport) async {
     try {
