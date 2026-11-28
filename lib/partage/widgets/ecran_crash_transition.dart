@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 
-class EcranCrashTransition extends StatefulWidget {
+import '../services/audio_service.dart';
+
+class EcranCrashTransition extends ConsumerStatefulWidget {
   final String cheminVideo;
   final String routeSuivante;
 
@@ -14,12 +17,14 @@ class EcranCrashTransition extends StatefulWidget {
   });
 
   @override
-  State<EcranCrashTransition> createState() => _EcranCrashTransitionState();
+  ConsumerState<EcranCrashTransition> createState() =>
+      _EcranCrashTransitionState();
 }
 
-class _EcranCrashTransitionState extends State<EcranCrashTransition> {
+class _EcranCrashTransitionState extends ConsumerState<EcranCrashTransition> {
   late final VideoPlayerController _controller;
   bool _navigationLancee = false;
+  bool _ambianceMiseEnPause = false;
 
   @override
   void initState() {
@@ -32,6 +37,9 @@ class _EcranCrashTransitionState extends State<EcranCrashTransition> {
     try {
       await _controller.initialize();
       if (!mounted) return;
+
+      await ref.read(audioServiceProvider).mettreEnPause();
+      _ambianceMiseEnPause = true;
 
       HapticFeedback.heavyImpact();
       _controller.addListener(_surveillerFinLecture);
@@ -56,11 +64,18 @@ class _EcranCrashTransitionState extends State<EcranCrashTransition> {
   void _allerAuChapitre2() {
     if (_navigationLancee || !mounted) return;
     _navigationLancee = true;
+    if (_ambianceMiseEnPause) {
+      _ambianceMiseEnPause = false;
+      ref.read(audioServiceProvider).reprendre();
+    }
     context.go(widget.routeSuivante);
   }
 
   @override
   void dispose() {
+    if (_ambianceMiseEnPause) {
+      ref.read(audioServiceProvider).reprendre();
+    }
     _controller.removeListener(_surveillerFinLecture);
     _controller.dispose();
     super.dispose();

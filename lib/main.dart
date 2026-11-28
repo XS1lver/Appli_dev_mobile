@@ -2,14 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'noyau/navigation/routeur.dart';
+import 'partage/services/audio_service.dart';
 
 void main() {
   // Lance l'application
   runApp(const ProviderScope(child: JeuAsymetriqueApp()));
 }
 
-class JeuAsymetriqueApp extends StatelessWidget {
+class JeuAsymetriqueApp extends ConsumerStatefulWidget {
   const JeuAsymetriqueApp({super.key});
+
+  @override
+  ConsumerState<JeuAsymetriqueApp> createState() => _JeuAsymetriqueAppState();
+}
+
+class _JeuAsymetriqueAppState extends ConsumerState<JeuAsymetriqueApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final audio = ref.read(audioServiceProvider);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      audio.mettreEnPause();
+    } else if (state == AppLifecycleState.resumed) {
+      audio.reprendre();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

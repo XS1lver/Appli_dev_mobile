@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../partage/modeles/scenario_demarrage.dart';
 import '../../../partage/modeles/score_leaderboard.dart';
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 
 class EcranConnexion extends ConsumerStatefulWidget {
@@ -27,6 +28,11 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(audioServiceProvider).arreterAmbiance();
+      }
+    });
     _chargerDonneesInitiales();
   }
 
@@ -105,6 +111,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
         ? (role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur')
         : (role == 'passe' ? '/passe' : '/futur');
     await leaderboardService.enregistrerRouteEnCours(route);
+    ref.read(audioServiceProvider).demarrerAmbiance();
     if (!mounted) return;
     context.go(route);
   }
@@ -202,7 +209,12 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                             ),
                           ),
                           FilledButton(
-                            onPressed: () => context.go(_routeEnCours!),
+                            onPressed: () {
+                              ref
+                                  .read(audioServiceProvider)
+                                  .demarrerAmbiance();
+                              context.go(_routeEnCours!);
+                            },
                             child: const Text('REPRENDRE'),
                           ),
                           IconButton(
