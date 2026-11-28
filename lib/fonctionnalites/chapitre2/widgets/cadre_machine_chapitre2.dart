@@ -1,0 +1,169 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../partage/widgets/chronometre.dart';
+import '../constantes_chapitre2.dart';
+
+/// Écran de chargement ou d'erreur affiché avant la disponibilité des questions.
+class EcranChargementChapitre2 extends StatelessWidget {
+  final bool chargement;
+  final String? erreur;
+  final VoidCallback onReessayer;
+
+  const EcranChargementChapitre2({
+    super.key,
+    required this.chargement,
+    required this.erreur,
+    required this.onReessayer,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (chargement)
+                const CircularProgressIndicator()
+              else ...[
+                Text(
+                  'Questions indisponibles${erreur == null ? '' : '\n$erreur'}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: onReessayer,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Réessayer'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Gabarit commun aux écrans Passé et Futur du chapitre 2 (image zoomée,
+/// zone d'interface positionnée, bouton retour, chronomètre et réinitialisation).
+class CadreMachineChapitre2 extends StatelessWidget {
+  final double largeurImage;
+  final double hauteurImage;
+  final double zoom;
+  final String cheminImage;
+  final Rect Function(double imageWidth, double imageHeight, double imageScale)
+  zoneEcran;
+  final double Function(double imageScale) paddingZone;
+  final bool partieTerminee;
+  final bool scoreEnvoiTermine;
+  final int resetCompteur;
+  final VoidCallback onReinitialiser;
+  final Widget Function(double uiScale) builderEcran;
+
+  const CadreMachineChapitre2({
+    super.key,
+    required this.largeurImage,
+    required this.hauteurImage,
+    required this.zoom,
+    required this.cheminImage,
+    required this.zoneEcran,
+    required this.paddingZone,
+    required this.partieTerminee,
+    required this.scoreEnvoiTermine,
+    required this.resetCompteur,
+    required this.onReinitialiser,
+    required this.builderEcran,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final imageScale = math.min(
+            constraints.maxWidth / largeurImage,
+            constraints.maxHeight / hauteurImage,
+          );
+          final imageWidth = largeurImage * imageScale;
+          final imageHeight = hauteurImage * imageScale;
+          final uiScale = (imageScale * zoom).clamp(0.55, 1.0).toDouble();
+          final rect = zoneEcran(imageWidth, imageHeight, imageScale);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: Transform.scale(
+                  scale: zoom,
+                  child: SizedBox(
+                    width: imageWidth,
+                    height: imageHeight,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(cheminImage, fit: BoxFit.fill),
+                        Positioned(
+                          left: rect.left,
+                          top: rect.top,
+                          width: rect.width,
+                          height: rect.height,
+                          child: Padding(
+                            padding: EdgeInsets.all(paddingZone(imageScale)),
+                            child: builderEcran(uiScale),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: machineAction(
+                    tooltip: 'Retour au menu',
+                    icone: Icons.arrow_back,
+                    onPressed: partieTerminee && !scoreEnvoiTermine
+                        ? null
+                        : () => context.go('/'),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Chronometre(
+                      key: ValueKey(resetCompteur),
+                      actif: !partieTerminee,
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: machineAction(
+                    tooltip: 'Réinitialiser mon parcours',
+                    icone: Icons.restart_alt,
+                    onPressed: onReinitialiser,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
