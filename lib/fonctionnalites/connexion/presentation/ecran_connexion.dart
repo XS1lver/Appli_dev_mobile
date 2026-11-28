@@ -30,7 +30,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(audioServiceProvider).arreterAmbiance();
+        ref.read(audioServiceProvider).demarrerMenu();
       }
     });
     _chargerDonneesInitiales();
