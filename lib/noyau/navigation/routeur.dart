@@ -2,8 +2,7 @@ import 'package:go_router/go_router.dart';
 
 // TODO: Ajuste les imports selon le nom de ton projet
 import '../../fonctionnalites/connexion/presentation/ecran_connexion.dart';
-import '../../fonctionnalites/joueur_passe/ecran_salle.dart';
-import '../../fonctionnalites/joueur_futur/ecran_terminal.dart';
+import '../../fonctionnalites/chapitre1/ecrans_chapitre1.dart';
 import '../../fonctionnalites/chapitre2/ecrans_chapitre2.dart';
 
 final configurationRouteur = GoRouter(

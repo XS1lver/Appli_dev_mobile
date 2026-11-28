@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../partage/modeles/scenario_demarrage.dart';
-import '../../partage/widgets/chronometre.dart';
-import '../../partage/widgets/ecran_crash_transition.dart';
+import '../modeles/scenario_demarrage.dart';
+import '../../../partage/widgets/chronometre.dart';
+import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'panneau_inferieur.dart';
 
 class PanneauSuperieur extends ConsumerStatefulWidget {

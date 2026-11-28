@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../modeles/scenario_objet.dart';
-import 'leaderboard_service.dart';
+import '../../../partage/services/leaderboard_service.dart';
 
 final questionService = QuestionService();
 

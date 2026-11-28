@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'scenario_chapitre1.dart';
 import '../services/chapitre1_service.dart';
-import '../services/leaderboard_service.dart';
+import '../../../partage/services/leaderboard_service.dart';
 
 final scenarioDemarrageProvider =
     NotifierProvider<ScenarioDemarrageNotifier, ScenarioDemarrageState>(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../partage/widgets/chronometre.dart';
+import '../../../partage/widgets/chronometre.dart';
 import 'ecran_zoom_machine.dart';
 
 /// Écran principal du joueur du futur (vue éloignée de la machine).

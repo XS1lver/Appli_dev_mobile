@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../partage/modeles/scenario_demarrage.dart';
+import '../../chapitre1/modeles/scenario_demarrage.dart';
 import '../../../partage/modeles/score_leaderboard.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';

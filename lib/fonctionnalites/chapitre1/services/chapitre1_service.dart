@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../modeles/scenario_chapitre1.dart';
-import 'leaderboard_service.dart';
+import '../../../partage/services/leaderboard_service.dart';
 
 final chapitre1Service = Chapitre1Service();
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../partage/widgets/chronometre.dart';
+import '../../../partage/widgets/chronometre.dart';
 import 'panneau_superieur.dart';
 import 'panneau_inferieur.dart';
 

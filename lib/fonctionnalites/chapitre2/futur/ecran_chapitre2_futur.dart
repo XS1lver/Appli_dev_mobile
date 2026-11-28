@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../partage/modeles/scenario_objet.dart';
-import '../../partage/services/leaderboard_service.dart';
-import '../../partage/services/question_service.dart';
-import '../../partage/widgets/chronometre.dart';
-import 'constantes_chapitre2.dart';
+import '../modeles/scenario_objet.dart';
+import '../../../partage/services/leaderboard_service.dart';
+import '../services/question_service.dart';
+import '../../../partage/widgets/chronometre.dart';
+import '../constantes_chapitre2.dart';
 
 class EcranChapitre2Futur extends StatefulWidget {
   const EcranChapitre2Futur({super.key});

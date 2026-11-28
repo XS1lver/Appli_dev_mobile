@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../partage/modeles/scenario_chapitre1.dart';
-import '../../partage/services/chapitre1_service.dart';
-import '../../partage/services/leaderboard_service.dart';
-import '../../partage/widgets/chronometre.dart';
-import '../../partage/widgets/ecran_crash_transition.dart';
+import '../modeles/scenario_chapitre1.dart';
+import '../services/chapitre1_service.dart';
+import '../../../partage/services/leaderboard_service.dart';
+import '../../../partage/widgets/chronometre.dart';
+import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'donnees_manuel.dart';
 import 'pad_deverrouillage.dart';
 
