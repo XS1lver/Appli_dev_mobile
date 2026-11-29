@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
-import '../constantes_chapitre2.dart';
 import '../modeles/scenario_objet.dart';
 import '../services/persistance_chapitre2.dart';
 import '../services/question_service.dart';

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../noyau/theme/couleurs_epoques.dart';
 
-const cyanMachine = Color(0xFF55E7F5);
-const orangeMachine = Color(0xFFFFA849);
+export '../../noyau/theme/couleurs_epoques.dart'
+    show cyanMachine, orangeMachine;
 
 Widget texteAjuste(
   String texte, {
