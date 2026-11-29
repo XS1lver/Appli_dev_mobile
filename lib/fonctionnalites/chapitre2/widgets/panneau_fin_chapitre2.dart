@@ -50,7 +50,10 @@ class PanneauFinChapitre2 extends ConsumerWidget {
     return DecoratedBox(
       decoration: BoxDecoration(color: couleurFond),
       child: Padding(
-        padding: EdgeInsets.all((compact ? 8 : 10) * scale),
+        padding: EdgeInsets.symmetric(
+          horizontal: 12 * scale,
+          vertical: 4 * scale,
+),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisAlignment: compact
