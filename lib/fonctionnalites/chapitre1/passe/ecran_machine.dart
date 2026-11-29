@@ -108,8 +108,7 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
 
 /// Widget réutilisable pour toutes les zones interactives du jeu.
 ///
-/// Au tap, déclenche un retour haptique et un bref flash visuel blanc
-/// pour confirmer que l'appui a été enregistré.
+/// Au tap, déclenche un retour haptique (et le son de bouton si [jouerSon] est actif).
 class ZoneInteractive extends ConsumerStatefulWidget {
   final VoidCallback auClic;
   final bool modeDebug;
@@ -128,35 +127,12 @@ class ZoneInteractive extends ConsumerStatefulWidget {
   ConsumerState<ZoneInteractive> createState() => _ZoneInteractiveState();
 }
 
-class _ZoneInteractiveState extends ConsumerState<ZoneInteractive>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _flashCtrl;
-  late final Animation<double> _flashOpacity;
-
-  @override
-  void initState() {
-    super.initState();
-    _flashCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 180),
-    );
-    _flashOpacity = Tween<double>(begin: 0.30, end: 0.0).animate(
-      CurvedAnimation(parent: _flashCtrl, curve: Curves.easeOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _flashCtrl.dispose();
-    super.dispose();
-  }
-
+class _ZoneInteractiveState extends ConsumerState<ZoneInteractive> {
   void _gererTap() {
     HapticFeedback.lightImpact();
     if (widget.jouerSon) {
       ref.read(audioServiceProvider).jouerBouton();
     }
-    _flashCtrl.forward(from: 0.0);
     widget.auClic();
   }
 
@@ -173,15 +149,6 @@ class _ZoneInteractiveState extends ConsumerState<ZoneInteractive>
             Container(color: Colors.red.withValues(alpha: 0.4)),
           // État actif (overlay vert, etc.) passé en child
           if (widget.child != null) widget.child!,
-          // Flash blanc au tap
-          AnimatedBuilder(
-            animation: _flashOpacity,
-            builder: (context, _) => IgnorePointer(
-              child: Container(
-                color: Colors.white.withValues(alpha: _flashOpacity.value),
-              ),
-            ),
-          ),
         ],
       ),
     );
