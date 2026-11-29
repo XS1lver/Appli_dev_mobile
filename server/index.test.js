@@ -1,3 +1,4 @@
+// Tests automatisés de l'API Node.js (classement, questions du Chapitre 2, énigmes du Chapitre 1).
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');

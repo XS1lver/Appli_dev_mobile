@@ -99,19 +99,23 @@ class CadreMachineChapitre2 extends ConsumerWidget {
       backgroundColor: couleurFond,
       body: LayoutBuilder(
         builder: (context, constraints) {
+          // Calcule le facteur d'échelle pour que l'image tienne dans l'écran sans déformation.
           final imageScale = math.min(
             constraints.maxWidth / largeurImage,
             constraints.maxHeight / hauteurImage,
           );
           final imageWidth = largeurImage * imageScale;
           final imageHeight = hauteurImage * imageScale;
+          // Échelle utilisée pour adapter les polices dans le petit écran de la machine.
           final uiScale = (imageScale * zoom).clamp(0.55, 1.0).toDouble();
+          // Coordonnées de la zone où l'on incruste l'interface Flutter sur l'image.
           final rect = zoneEcran(imageWidth, imageHeight, imageScale);
 
           return Stack(
             fit: StackFit.expand,
             children: [
               Center(
+                // Zoome sur la machine pour rapprocher l'écran du joueur.
                 child: Transform.scale(
                   scale: zoom,
                   child: SizedBox(
@@ -121,6 +125,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
                       fit: StackFit.expand,
                       children: [
                         Image.asset(cheminImage, fit: BoxFit.fill),
+                        // Interface interactive placée exactement dans l'écran dessiné.
                         Positioned(
                           left: rect.left,
                           top: rect.top,
@@ -136,6 +141,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Bouton retour en haut à gauche (verrouillé pendant l'envoi final du score).
               SafeArea(
                 child: Align(
                   alignment: Alignment.topLeft,
@@ -151,6 +157,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Chronomètre partagé en haut au centre (se fige une fois la partie finie).
               SafeArea(
                 child: Align(
                   alignment: Alignment.topCenter,
@@ -163,6 +170,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Bouton en haut à droite pour recommencer le Chapitre 2 depuis zéro.
               SafeArea(
                 child: Align(
                   alignment: Alignment.topRight,

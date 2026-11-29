@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../noyau/theme/couleurs_epoques.dart';
 
+// Réexporte les deux couleurs principales (cyan et orange) pour les écrans du Chapitre 2.
 export '../../noyau/theme/couleurs_epoques.dart'
     show cyanMachine, orangeMachine;
 
+/// Affiche un texte qui rétrécit automatiquement s'il risque de dépasser
+/// la petite zone d'écran dessinée sur l'image de la machine.
 Widget texteAjuste(
   String texte, {
   required TextStyle style,
@@ -23,6 +26,7 @@ Widget texteAjuste(
   );
 }
 
+/// Bouton circulaire sombre utilisé en haut de l'écran (retour, réinitialiser).
 Widget machineAction({
   required String tooltip,
   required IconData icone,

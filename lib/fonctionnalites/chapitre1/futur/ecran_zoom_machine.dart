@@ -12,6 +12,13 @@ import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'donnees_manuel.dart';
 import 'pad_deverrouillage.dart';
 
+/// Vue zoomée sur le terminal de la machine du Futur.
+///
+/// Le joueur y consulte le manuel de démarrage page par page :
+/// - La page 1 est ouverte d'office.
+/// - Les pages suivantes sont verrouillées : il faut entrer une combinaison
+///   de flèches dictée par le joueur du Passé pour les débloquer.
+/// - À la dernière page, un bouton permet de passer au Chapitre 2.
 class EcranZoomMachine extends ConsumerStatefulWidget {
   const EcranZoomMachine({super.key});
 
@@ -20,8 +27,11 @@ class EcranZoomMachine extends ConsumerStatefulWidget {
 }
 
 class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
+  // Dimensions originales de l'image `zoom_superieur.png` en pixels.
   static const double _imageWidth = 821;
   static const double _imageHeight = 1915;
+
+  // Clés de sauvegarde locale dans SharedPreferences (pour reprendre au même endroit).
   static const _cleDebut = 'ch1_futur_debut';
   static const _clePage = 'ch1_futur_page';
 
@@ -40,6 +50,8 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     _chargerEtatDeverrouillage();
   }
 
+  /// Charge les pages du manuel depuis le serveur puis restaure quelles pages
+  /// étaient déjà déverrouillées pour la partie en cours.
   Future<void> _chargerEtatDeverrouillage() async {
     try {
       final donnees = await chapitre1Service.charger();
@@ -50,14 +62,17 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
         donnees.pagesManuel.length,
         false,
       );
+      // La toute première page (index 0) est toujours accessible.
       pagesDeverrouillees[0] = true;
 
+      // Si l'horodatage correspond à la partie en cours, on restaure la sauvegarde.
       if (debutSauvegarde != null && debutSauvegarde == debutActuel) {
         for (int i = 1; i < donnees.pagesManuel.length; i++) {
           pagesDeverrouillees[i] =
               prefs.getBool('page_deverrouillee_$i') ?? false;
         }
       } else {
+        // Sinon c'est une nouvelle partie : on efface l'ancienne sauvegarde.
         await _effacerSauvegarde(prefs, donnees.pagesManuel.length);
       }
 
@@ -80,6 +95,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     }
   }
 
+  /// Sauvegarde localement qu'une page vient d'être déverrouillée.
   Future<void> _sauvegarderDeverrouillage(int pageIndex) async {
     final prefs = await SharedPreferences.getInstance();
     final debutActuel = await leaderboardService.chargerDebutPartie();
@@ -88,6 +104,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     await prefs.setInt(_clePage, _page);
   }
 
+  /// Enregistre uniquement la page actuellement consultée.
   Future<void> _sauvegarderPageCourante() async {
     final prefs = await SharedPreferences.getInstance();
     final debutActuel = await leaderboardService.chargerDebutPartie();
@@ -95,6 +112,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     await prefs.setInt(_clePage, _page);
   }
 
+  /// Efface toute la progression du manuel dans les préférences locales.
   Future<void> _effacerSauvegarde(
     SharedPreferences prefs,
     int nombrePages,
@@ -106,6 +124,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     }
   }
 
+  /// Reverrouille toutes les pages (sauf la page 1) via le bouton en haut à droite.
   Future<void> _reinitialiserManuel() async {
     final prefs = await SharedPreferences.getInstance();
     await _effacerSauvegarde(prefs, _donnees!.pagesManuel.length);
@@ -118,6 +137,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     });
   }
 
+  /// Passe à la page précédente (-1) ou suivante (+1) et vide la saisie en cours.
   void _changerPage(int direction) {
     ref.read(audioServiceProvider).jouerBouton();
     final nouvellePage = (_page + direction).clamp(
@@ -131,6 +151,8 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     _sauvegarderPageCourante();
   }
 
+  /// Ajoute une flèche tapée par le joueur et vérifie la combinaison auprès du serveur
+  /// dès que le nombre attendu de directions est atteint.
   Future<void> _entrerDirection(String direction) async {
     if (_page == 0 || _pagesDeverrouillees[_page] || _verificationEnCours) {
       return;
@@ -227,6 +249,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
       backgroundColor: fondEcranFutur,
       body: LayoutBuilder(
         builder: (context, constraints) {
+          // Échelle utilisée pour convertir les coordonnées de l'image source en pixels écran.
           final imageScale = (constraints.maxWidth / _imageWidth).clamp(
             0.0,
             constraints.maxHeight / _imageHeight,
@@ -236,6 +259,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
             fit: StackFit.expand,
             children: [
               Center(
+                // Zoom x1.4 pour rapprocher l'écran et les boutons du joueur.
                 child: Transform.scale(
                   scale: 1.4,
                   child: SizedBox(
@@ -248,6 +272,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
                           'assets/images/futur/zoom_superieur.png',
                           fit: BoxFit.fill,
                         ),
+                        // Zone du mini-écran de la machine (page déverrouillée ou cadenas).
                         Positioned(
                           left: 327 * imageScale,
                           top: 850 * imageScale,
@@ -260,6 +285,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
                                 : _construireContenuPage(imageScale),
                           ),
                         ),
+                        // Bouton physique du haut (à gauche de l'écran) : page précédente.
                         Positioned(
                           left: 205 * imageScale,
                           top: 860 * imageScale,
@@ -274,6 +300,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
                             ),
                           ),
                         ),
+                        // Bouton physique du bas (à gauche de l'écran) : page suivante.
                         Positioned(
                           left: 205 * imageScale,
                           top: 978 * imageScale,
@@ -335,6 +362,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     );
   }
 
+  /// Construit l'affichage d'une page déjà déverrouillée du manuel.
   Widget _construireContenuPage(double imageScale) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,6 +435,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     );
   }
 
+  /// Construit l'écran de cadenas avec le pavé fléché quand la page est verrouillée.
   Widget _construireEcranVerrouille(double imageScale) {
     final longueurCombinaison = _donnees!.combinaisonsPages[_page - 1].length;
 

@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'noyau/navigation/routeur.dart';
 import 'partage/services/audio_service.dart';
 
+/// Point d'entrée de l'application Flutter.
 void main() {
-  // Lance l'application
+  // ProviderScope active Riverpod dans toute l'application pour partager l'état
+  // (audio, progression du chapitre 1, etc.) entre les écrans.
   runApp(const ProviderScope(child: JeuAsymetriqueApp()));
 }
 
+/// Widget racine qui configure le thème, le routeur et la mise en pause audio
+/// lorsque l'utilisateur met l'application en arrière-plan.
 class JeuAsymetriqueApp extends ConsumerStatefulWidget {
   const JeuAsymetriqueApp({super.key});
 
@@ -21,6 +25,7 @@ class _JeuAsymetriqueAppState extends ConsumerState<JeuAsymetriqueApp>
   @override
   void initState() {
     super.initState();
+    // On s'abonne aux changements d'état du téléphone (arrière-plan / retour).
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -30,6 +35,7 @@ class _JeuAsymetriqueAppState extends ConsumerState<JeuAsymetriqueApp>
     super.dispose();
   }
 
+  /// Coupe les sons si l'appli passe en arrière-plan et les relance au retour.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final audio = ref.read(audioServiceProvider);
@@ -44,19 +50,19 @@ class _JeuAsymetriqueAppState extends ConsumerState<JeuAsymetriqueApp>
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'Protocole Temporel',
-      // Retire le petit bandeau "DEBUG" en haut à droite
+      // Retire le petit bandeau "DEBUG" en haut à droite.
       debugShowCheckedModeBanner: false,
 
-      // Configuration d'un thème global pour le jeu
+      // Thème global sombre avec police monospace façon terminal.
       theme: ThemeData(
-        brightness: Brightness.dark, // Thème sombre par défaut
-        scaffoldBackgroundColor: const Color(0xFF121212), // Gris très foncé
-        colorSchemeSeed: Colors.blue, // Couleur d'accentuation de base
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF121212),
+        colorSchemeSeed: Colors.blue,
         useMaterial3: true,
-        fontFamily: 'Courier', // Optionnel : une police style terminal donne un super effet !
+        fontFamily: 'Courier',
       ),
-      // C'est ici que la magie opère : on définit notre écran comme page d'accueil
-      routerConfig: configurationRouteur, // Utilisation du routeur pour gérer la navigation
+      // Branché sur GoRouter pour naviguer entre menu, Chapitre 1 et Chapitre 2.
+      routerConfig: configurationRouteur,
     );
   }
 }

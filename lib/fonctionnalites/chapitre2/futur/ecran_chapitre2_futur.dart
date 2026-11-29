@@ -13,6 +13,13 @@ import '../widgets/panneau_fin_chapitre2.dart';
 import 'panneau_code_futur.dart';
 import 'panneau_configuration_futur.dart';
 
+/// Écran principal du joueur du Futur au Chapitre 2 ("Exécutant des objets").
+///
+/// Déroulement d'une étape :
+/// 1. Le joueur voit un code à dicter au Passé ([PanneauCodeFutur]).
+/// 2. Une fois la notion expliquée par le Passé, il clique sur "J'ai reçu la notion"
+///    et répond au QCM de configuration de l'objet ([PanneauConfigurationFutur]).
+/// 3. Une fois toutes les boîtes configurées, le temps est envoyé au classement.
 class EcranChapitre2Futur extends ConsumerStatefulWidget {
   const EcranChapitre2Futur({super.key});
 
@@ -22,9 +29,12 @@ class EcranChapitre2Futur extends ConsumerStatefulWidget {
 }
 
 class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
+  // Dimensions de l'image `zoom_superieur.png` et niveau de zoom appliqué.
   static const double _imageWidth = 821;
   static const double _imageHeight = 1915;
   static const double _zoom = 1.7;
+
+  // Outil de sauvegarde locale propre au Futur du Chapitre 2.
   static const _persistance = PersistanceChapitre2(
     prefixe: 'ch2_futur',
     nomDrapeau: 'notion',
@@ -46,6 +56,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
   @override
   void initState() {
     super.initState();
+    // S'assure que la musique + le bruit de fond "Futur" (serveurs) jouent bien.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref
@@ -53,11 +64,13 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
             .demarrerAmbiance(bruitFond: BruitFond.futur);
       }
     });
+    // Mémorise cette route pour pouvoir reprendre la partie depuis le menu.
     leaderboardService.enregistrerRouteEnCours('/chapitre2/futur');
     _chargerQuestions();
     _chargerProgression();
   }
 
+  /// Télécharge les énigmes du Chapitre 2 depuis le serveur.
   Future<void> _chargerQuestions() async {
     try {
       final questions = await questionService.chargerQuestions();
@@ -77,6 +90,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
     }
   }
 
+  /// Restaure la progression sauvegardée pour cette partie si elle existe.
   Future<void> _chargerProgression() async {
     final etat = await _persistance.charger();
     if (!mounted || etat == null) return;
@@ -87,6 +101,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
     });
   }
 
+  /// Enregistre localement l'état courant du Chapitre 2 Futur.
   Future<void> _sauvegarderProgression() {
     return _persistance.sauvegarder(
       etape: _etape,
@@ -95,6 +110,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
     );
   }
 
+  /// Vérifie auprès du serveur si la réponse [choix] choisie par le joueur est juste.
   Future<void> _configurer(String choix) async {
     if (_verificationEnCours) return;
     final question = _questions[_etape];
@@ -142,6 +158,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
     }
   }
 
+  /// Envoie le temps final au serveur de classement.
   Future<void> _synchroniserScore() async {
     if (mounted) {
       setState(() {
@@ -163,6 +180,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
     });
   }
 
+  /// Remet le Chapitre 2 et le chronomètre à zéro.
   Future<void> _reinitialiser() async {
     await leaderboardService.demarrerPartie();
     if (!mounted) return;

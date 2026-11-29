@@ -13,6 +13,13 @@ import '../widgets/panneau_fin_chapitre2.dart';
 import 'clavier_code_passe.dart';
 import 'panneau_concept_passe.dart';
 
+/// Écran principal du joueur du Passé au Chapitre 2 ("Stratège des tiroirs").
+///
+/// Déroulement d'une étape :
+/// 1. Le joueur saisit le code dicté par le Futur sur [ClavierCodePasse].
+/// 2. Si le code est bon, le tiroir s'ouvre et affiche le concept objet ([PanneauConceptPasse]).
+/// 3. Il dicte ce concept au Futur puis passe au tiroir suivant.
+/// 4. Une fois les 5 tiroirs ouverts, le temps est envoyé au classement ([PanneauFinChapitre2]).
 class EcranChapitre2Passe extends ConsumerStatefulWidget {
   const EcranChapitre2Passe({super.key});
 
@@ -22,9 +29,12 @@ class EcranChapitre2Passe extends ConsumerStatefulWidget {
 }
 
 class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
+  // Dimensions originales de l'image de fond et niveau de zoom sur l'écran.
   static const double _imageWidth = 941;
   static const double _imageHeight = 1672;
   static const double _zoom = 1.2;
+
+  // Outil de sauvegarde locale propre au Passé du Chapitre 2.
   static const _persistance = PersistanceChapitre2(
     prefixe: 'ch2_passe',
     nomDrapeau: 'tiroir',
@@ -47,6 +57,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
   @override
   void initState() {
     super.initState();
+    // S'assure que la musique + le bruit de fond "Passé" jouent bien.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref
@@ -54,11 +65,13 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
             .demarrerAmbiance(bruitFond: BruitFond.passe);
       }
     });
+    // Mémorise cette route pour pouvoir reprendre la partie depuis le menu.
     leaderboardService.enregistrerRouteEnCours('/chapitre2/passe');
     _chargerQuestions();
     _chargerProgression();
   }
 
+  /// Télécharge la liste des concepts/questions depuis le serveur.
   Future<void> _chargerQuestions() async {
     try {
       final questions = await questionService.chargerQuestions();
@@ -78,6 +91,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     }
   }
 
+  /// Restaure l'étape en cours si une sauvegarde existe pour cette partie.
   Future<void> _chargerProgression() async {
     final etat = await _persistance.charger();
     if (!mounted || etat == null) return;
@@ -88,6 +102,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     });
   }
 
+  /// Enregistre localement la progression actuelle.
   Future<void> _sauvegarderProgression() {
     return _persistance.sauvegarder(
       etape: _etape,
@@ -96,6 +111,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     );
   }
 
+  /// Gère l'appui sur une touche du clavier (effacer, valider ou ajouter un caractère).
   Future<void> _toucherTouche(String touche) async {
     if (_verificationEnCours) return;
     if (touche == '⌫') {
@@ -113,6 +129,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
       return;
     }
 
+    // Les codes font exactement 7 caractères (ex: OBJ-101).
     if (_saisie.length < 7) {
       setState(() {
         _saisie += touche;
@@ -121,6 +138,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     }
   }
 
+  /// Envoie le code saisi au serveur pour savoir s'il ouvre le tiroir actuel.
   Future<void> _validerCode() async {
     if (_saisie.length != 7) {
       setState(() => _messageErreur = 'Code incomplet');
@@ -165,6 +183,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     }
   }
 
+  /// Passe au tiroir suivant (ou termine le chapitre et envoie le score si c'était le dernier).
   Future<void> _transmettreConcept() async {
     final partieTerminee = _etape + 1 >= _questions.length;
     setState(() {
@@ -181,6 +200,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     }
   }
 
+  /// Enregistre le temps final auprès du serveur de classement.
   Future<void> _synchroniserScore() async {
     if (mounted) {
       setState(() {
@@ -202,6 +222,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
     });
   }
 
+  /// Remet le Chapitre 2 et le chronomètre à zéro.
   Future<void> _reinitialiser() async {
     await leaderboardService.demarrerPartie();
     if (!mounted) return;

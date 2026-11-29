@@ -20,6 +20,7 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
   @override
   void initState() {
     super.initState();
+    // Lance la musique de partie + le bruit de fond "serveurs" dès l'entrée dans le Futur.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref
@@ -29,6 +30,7 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
     });
   }
 
+  /// Ouvre la vue zoomée sur le terminal de la machine.
   void _zoomerSurPanneau(Widget ecranPanneau) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (context) => ecranPanneau));
@@ -42,10 +44,12 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
         builder: (context, constraints) => Stack(
           fit: StackFit.expand,
           children: [
+            // Image de la salle du futur en arrière-plan.
             Image.asset(
               'assets/images/futur/machine_futur_eloignee_v2.png',
               fit: BoxFit.fill,
             ),
+            // Zone cliquable transparente placée par-dessus le serveur au centre.
             Positioned(
               left: constraints.maxWidth * 0.28,
               top: constraints.maxHeight * 0.31,

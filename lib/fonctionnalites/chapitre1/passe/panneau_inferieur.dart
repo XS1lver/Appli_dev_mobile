@@ -9,6 +9,10 @@ import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'ecran_machine.dart';
 import 'panneau_superieur.dart';
 
+/// Zoom sur le panneau inférieur de la machine du Passé (les 38 boutons).
+///
+/// Superpose 7 grilles de boutons invisibles sur l'image dessinée et affiche
+/// un voyant vert sur les boutons validés ainsi qu'un petit bandeau de statut en bas.
 class PanneauInferieur extends ConsumerStatefulWidget {
   const PanneauInferieur({super.key});
 
@@ -20,10 +24,12 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
   /// Ratio largeur/hauteur de l'image source (841 × 1870 px).
   static const double _ratioImage = 841 / 1870;
 
+  /// Transmet l'appui sur le bouton [index] au contrôleur du scénario.
   void _manipulerBouton(int index) {
     ref.read(scenarioDemarrageProvider.notifier).manipulerBouton(index);
   }
 
+  /// Écran affiché pendant le chargement ou si le serveur ne répond pas.
   Widget _ecranConfiguration({String? message}) {
     return Scaffold(
       backgroundColor: fondEcranPasse,
@@ -59,6 +65,11 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
   // Génération d'une grille de boutons
   // ---------------------------------------------------------------------------
 
+  /// Génère une grille de zones cliquables positionnées en % sur l'image.
+  ///
+  /// - [gauche], [haut], [largeurGrille], [hauteurGrille] : position du bloc (de 0 à 1).
+  /// - [premierIndex] : numéro du premier bouton dans la liste [etatsBoutons].
+  /// - [estRond] : dessine un halo circulaire plutôt qu'un rectangle quand le bouton est actif.
   List<Widget> _grilleBoutons(
     double largeur,
     double hauteur, {
@@ -157,6 +168,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         ),
         actions: [
           const Center(child: Chronometre()),
+          // Raccourci pour passer directement à l'écran de diagnostic en haut.
           IconButton(
             tooltip: 'Aller au panneau supérieur (diagnostic)',
             icon: const Icon(Icons.monitor, color: Colors.white),
@@ -190,6 +202,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                         'assets/images/passe/machine_passe_zoom_bas_v2.png',
                         fit: BoxFit.fill,
                       ),
+                      // Les 7 blocs de boutons alignés sur les dessins de l'image (index 0 à 37).
                       ..._grilleBoutons(
                         w,
                         h,

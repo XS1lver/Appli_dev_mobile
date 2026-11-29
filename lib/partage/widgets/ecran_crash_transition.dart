@@ -6,6 +6,10 @@ import 'package:video_player/video_player.dart';
 
 import '../services/audio_service.dart';
 
+/// Écran de transition joué entre le Chapitre 1 et le Chapitre 2.
+///
+/// Met temporairement la musique de fond en pause, lance la vidéo de crash
+/// ([cheminVideo]), puis bascule automatiquement vers [routeSuivante].
 class EcranCrashTransition extends ConsumerStatefulWidget {
   final String cheminVideo;
   final String routeSuivante;
@@ -32,6 +36,7 @@ class _EcranCrashTransitionState extends ConsumerState<EcranCrashTransition> {
     _initialiserVideo();
   }
 
+  /// Charge la vidéo, coupe la musique pendant la lecture et démarre la vidéo.
   Future<void> _initialiserVideo() async {
     _controller = VideoPlayerController.asset(widget.cheminVideo);
     try {
@@ -46,11 +51,12 @@ class _EcranCrashTransitionState extends ConsumerState<EcranCrashTransition> {
       setState(() {});
       await _controller.play();
     } catch (_) {
-      // Filet de sécurité offline : on bascule vers le Chapitre 2 même si le codec échoue
+      // Filet de sécurité : si la vidéo ne peut pas être lue, on passe quand même au Chapitre 2.
       _allerAuChapitre2();
     }
   }
 
+  /// Vérifie en continu si la vidéo vient d'arriver à la fin.
   void _surveillerFinLecture() {
     if (_navigationLancee || !_controller.value.isInitialized) return;
     final position = _controller.value.position;
@@ -61,6 +67,7 @@ class _EcranCrashTransitionState extends ConsumerState<EcranCrashTransition> {
     }
   }
 
+  /// Relance la musique de fond et navigue vers l'écran du Chapitre 2.
   void _allerAuChapitre2() {
     if (_navigationLancee || !mounted) return;
     _navigationLancee = true;

@@ -43,6 +43,7 @@ class _ChronometreState extends State<Chronometre> {
     }
   }
 
+  /// Récupère l'heure de départ en mémoire ou depuis SharedPreferences, puis lance le tick.
   Future<void> _initialiser() async {
     final debut = await leaderboardService.chargerDebutPartie();
     if (!mounted) return;
@@ -55,6 +56,7 @@ class _ChronometreState extends State<Chronometre> {
     }
   }
 
+  /// Met à jour l'affichage toutes les secondes tant que la partie continue.
   void _demarrerTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(
@@ -63,6 +65,7 @@ class _ChronometreState extends State<Chronometre> {
     );
   }
 
+  /// Calcule le temps écoulé depuis [debutMs] et le formate en `MM:SS`.
   String _formaterTemps(int debutMs) {
     final elapsedMs = math.max(
       0,

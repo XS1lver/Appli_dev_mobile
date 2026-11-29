@@ -7,6 +7,10 @@ import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'ecran_machine.dart';
 
+/// Premier écran du joueur du Passé : vue éloignée de la salle.
+///
+/// L'image montre la machine au fond de la pièce ; un clic dessus permet de
+/// s'en approcher (navigation vers [EcranMachinePasse]).
 class EcranSalle extends ConsumerStatefulWidget {
   const EcranSalle({super.key});
 
@@ -15,11 +19,14 @@ class EcranSalle extends ConsumerStatefulWidget {
 }
 
 class _EcranSalleState extends ConsumerState<EcranSalle> {
+  // Proportions (largeur / hauteur) de l'image d'origine (572 x 1024 px)
+  // pour garder la zone cliquable bien alignée sur tous les écrans.
   static const double _ratioImage = 572 / 1024;
 
   @override
   void initState() {
     super.initState();
+    // Lance la musique de partie + le bruit de fond "vieil ordinateur" dès l'affichage.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref
@@ -41,19 +48,20 @@ class _EcranSalleState extends ConsumerState<EcranSalle> {
               aspectRatio: _ratioImage,
               child: LayoutBuilder(
                 builder: (context, contraintes) {
+                  // Dimensions réelles de l'image à l'écran (en pixels).
                   final l = contraintes.maxWidth;
                   final h = contraintes.maxHeight;
 
                   return Stack(
                     fit: StackFit.expand,
                     children: [
-                      // L'IMAGE DE LA SALLE COMPLÈTE
+                      // Image de fond de la salle complète.
                       Image.asset(
                         'assets/images/passe/machine_passe_eloignee.jpeg',
                         fit: BoxFit.fill,
                       ),
 
-                      // ZONE DE ZOOM UNIQUE : S'approcher de la machine
+                      // Zone cliquable placée en % sur la machine au centre.
                       Positioned(
                         left: l * 0.18,
                         top: h * 0.12,
@@ -82,7 +90,7 @@ class _EcranSalleState extends ConsumerState<EcranSalle> {
             ),
           ),
 
-          // Bouton retour au menu principal
+          // Bouton retour en haut à gauche pour revenir au menu principal.
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,

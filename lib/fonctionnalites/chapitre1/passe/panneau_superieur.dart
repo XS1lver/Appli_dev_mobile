@@ -8,6 +8,10 @@ import '../../../partage/widgets/chronometre.dart';
 import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'panneau_inferieur.dart';
 
+/// Zoom sur l'écran de diagnostic en haut de la machine du Passé.
+///
+/// Affiche en direct l'état fourni par [scenarioDemarrageProvider] :
+/// code d'erreur, message d'aide, progression, et clé à dicter au Futur.
 class PanneauSuperieur extends ConsumerStatefulWidget {
   const PanneauSuperieur({super.key});
 
@@ -16,8 +20,10 @@ class PanneauSuperieur extends ConsumerStatefulWidget {
 }
 
 class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
+  // Proportions exactes de l'image `machine_passe_zoom_haut_v2.png`.
   static const double _ratioImage = 941 / 1672;
 
+  /// Écran affiché pendant le téléchargement de la config ou si le serveur ne répond pas.
   Widget _ecranConfiguration(
     BuildContext context,
     WidgetRef ref, {
@@ -55,6 +61,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
 
   @override
   Widget build(BuildContext context) {
+    // On écoute l'état du scénario : dès qu'un bouton change en bas, ici aussi ça se met à jour.
     final scenario = ref.watch(scenarioDemarrageProvider);
     if (scenario.chargement) {
       return _ecranConfiguration(context, ref);
@@ -87,6 +94,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
         ),
         actions: [
           const Center(child: Chronometre()),
+          // Raccourci pour basculer directement vers le panneau de boutons en bas.
           IconButton(
             tooltip: 'Aller au panneau inférieur (commandes)',
             icon: const Icon(Icons.tune, color: Colors.white),
@@ -109,6 +117,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
             builder: (context, contraintes) {
               final largeurImage = contraintes.maxWidth;
               final hauteurImage = contraintes.maxHeight;
+              // Facteur de mise à l'échelle pour que les textes rentrent dans l'écran dessiné.
               final echelle = (largeurImage / 941).clamp(0.4, 1.0);
 
               final bool estErreur = scenario.code.startsWith('ERR-');
@@ -121,6 +130,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                     'assets/images/passe/machine_passe_zoom_haut_v2.png',
                     fit: BoxFit.fill,
                   ),
+                  // Cadre positionné exactement par-dessus l'écran noir de l'image.
                   Positioned(
                     left: largeurImage * 0.15,
                     top: hauteurImage * 0.35,

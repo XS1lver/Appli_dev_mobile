@@ -36,6 +36,7 @@ class PanneauFinChapitre2 extends ConsumerWidget {
     required this.onRetourMenu,
   });
 
+  /// Libellé affiché selon l'état d'envoi du temps au serveur.
   String get _statutSync => !scoreEnvoiTermine
       ? 'ENVOI DU TEMPS...'
       : scoreEnvoiReussi
@@ -44,6 +45,7 @@ class PanneauFinChapitre2 extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Le mode compact est utilisé côté Futur où l'écran sur l'image est plus petit.
     final compact = sousTitre != null;
     return DecoratedBox(
       decoration: BoxDecoration(color: couleurFond),
@@ -55,6 +57,7 @@ class PanneauFinChapitre2 extends ConsumerWidget {
               ? MainAxisAlignment.spaceBetween
               : MainAxisAlignment.center,
           children: [
+            // Bilan différent selon que l'affichage soit compact (Futur) ou standard (Passé).
             if (compact) ...[
               texteAjuste(
                 titre,

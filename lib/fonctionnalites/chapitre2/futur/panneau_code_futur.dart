@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 
-/// Affiche le code à dicter au joueur du Passé avant réception de la notion.
+/// Première phase d'une étape côté Futur : affiche le code à dicter au joueur
+/// du Passé, puis le bouton pour confirmer qu'il a bien transmis la notion.
 class PanneauCodeFutur extends ConsumerWidget {
   final int etape;
   final int totalEtapes;

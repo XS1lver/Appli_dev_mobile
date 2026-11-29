@@ -10,6 +10,7 @@ class EnteteMenuPrincipal extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // Petit badge en haut indiquant la connexion à la machine M-04.
         Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -21,6 +22,7 @@ class EnteteMenuPrincipal extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Point lumineux cyan décoratif.
                 Container(
                   width: 7,
                   height: 7,
@@ -44,6 +46,7 @@ class EnteteMenuPrincipal extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        // Grand titre principal avec une ombre noire pour ressortir sur l'image.
         Text(
           'PROTOCOLE D\'INITIALISATION',
           textAlign: TextAlign.center,

@@ -1,7 +1,10 @@
+/// Camp choisi par le joueur (Passé ou Futur).
 enum RoleJoueur { passe, futur }
 
+/// Phase actuelle de la partie (Chapitre 1, vidéo de crash, ou Chapitre 2).
 enum PhaseJeu { chapitre1, transition, chapitre2 }
 
+/// État sauvegardé d'un joueur sur le Chapitre 1 (pour la synchronisation distante).
 class ProgressionChapitre1 {
   final int etape;
   final int nombreErreurs;
@@ -17,6 +20,7 @@ class ProgressionChapitre1 {
     required this.pageCourante,
   });
 
+  /// État de départ vierge : étape 0, aucune erreur et seule la page 1 ouverte.
   factory ProgressionChapitre1.initial() => const ProgressionChapitre1(
         etape: 0,
         nombreErreurs: 0,
@@ -25,6 +29,7 @@ class ProgressionChapitre1 {
         pageCourante: 0,
       );
 
+  /// Convertit cet objet en dictionnaire JSON prêt à être envoyé au serveur.
   Map<String, dynamic> toJson() => {
         'etape': etape,
         'nombre_erreurs': nombreErreurs,
@@ -33,6 +38,7 @@ class ProgressionChapitre1 {
         'page_courante': pageCourante,
       };
 
+  /// Reconstruit l'objet depuis un JSON reçu (avec valeurs de secours sûres).
   factory ProgressionChapitre1.fromJson(Map<String, dynamic>? json) {
     if (json == null) return ProgressionChapitre1.initial();
 
@@ -59,6 +65,7 @@ class ProgressionChapitre1 {
   }
 }
 
+/// État sauvegardé d'un joueur sur le Chapitre 2.
 class ProgressionChapitre2 {
   final int etape;
   final int nombreErreurs;
@@ -98,6 +105,7 @@ class ProgressionChapitre2 {
   }
 }
 
+/// Rapport complet regroupant l'avancement d'un joueur (Chapitre 1 + Chapitre 2).
 class EtatSauvegardeJoueur {
   final String sessionId;
   final RoleJoueur role;

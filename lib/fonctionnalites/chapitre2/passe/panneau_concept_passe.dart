@@ -5,7 +5,8 @@ import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 import '../modeles/scenario_objet.dart';
 
-/// Affiche la notion débloquée dans un tiroir pour la dicter au joueur du Futur.
+/// Affiche la notion débloquée dans un tiroir (titre + explication théorique)
+/// afin que le joueur du Passé puisse la dicter à l'oral au joueur du Futur.
 class PanneauConceptPasse extends ConsumerWidget {
   final int etape;
   final int totalEtapes;

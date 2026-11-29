@@ -2,12 +2,15 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Provider Riverpod qui crée un seul [AudioService] pour toute l'application
+/// et libère les lecteurs audio quand l'app se ferme.
 final audioServiceProvider = Provider<AudioService>((ref) {
   final service = AudioService();
   ref.onDispose(service.dispose);
   return service;
 });
 
+/// Musiques d'ambiance disponibles (menu principal ou pendant une partie).
 enum PisteAmbiance {
   menu('audios/Level_One_Sunrise.mp3'),
   partie('audios/Slow_Light_on_Stone.mp3');
@@ -16,6 +19,7 @@ enum PisteAmbiance {
   final String cheminAsset;
 }
 
+/// Bruits d'ambiance continus selon l'époque où se trouve le joueur.
 enum BruitFond {
   passe('audios/old_computer.wav'),
   futur('audios/server_sound.wav');
@@ -26,11 +30,13 @@ enum BruitFond {
 
 /// Gère la musique d'ambiance, les bruits de fond par époque et les effets sonores.
 class AudioService {
+  // Niveaux sonores (de 0.0 à 1.0) équilibrés pour que tout reste audible.
   static const double _volumeNormal = 0.20;
   static const double _volumeBruitFond = 1.0;
   static const double _volumeBouton = 0.80;
   static const String _cheminSonBouton = 'audios/buttons.wav';
 
+  // Indique à Android de superposer ce son sans couper la musique principale.
   static final AudioContext _contexteMixage = AudioContext(
     android: const AudioContextAndroid(
       contentType: AndroidContentType.sonification,
@@ -39,6 +45,7 @@ class AudioService {
     ),
   );
 
+  // Trois canaux séparés : musique, bruit de salle, et pool de clics rapides.
   final AudioPlayer _ambiancePlayer = AudioPlayer();
   final AudioPlayer _bruitFondPlayer = AudioPlayer();
   Future<AudioPool>? _boutonPoolFuture;
@@ -117,6 +124,7 @@ class AudioService {
     }
   }
 
+  /// Précharge le son de clic dès le démarrage pour éviter un délai au premier appui.
   Future<void> _prechargerEffets() async {
     if (_estDispose) return;
     try {
@@ -127,6 +135,7 @@ class AudioService {
     }
   }
 
+  /// Crée ou récupère un pool de 4 lecteurs préchargés pour enchaîner les clics.
   Future<AudioPool> _obtenirBoutonPool() {
     return _boutonPoolFuture ??= AudioPool.create(
       source: AssetSource(_cheminSonBouton),
@@ -143,6 +152,7 @@ class AudioService {
     });
   }
 
+  /// Lance une musique d'ambiance en boucle (sans la relancer si elle joue déjà).
   Future<void> _jouerPiste(PisteAmbiance piste) async {
     if (_estDispose) return;
     if (_pisteEnCours == piste && !_estEnPause) return;
@@ -178,6 +188,7 @@ class AudioService {
     }
   }
 
+  /// Met en pause la musique et le bruit de fond (ex: pendant une vidéo ou en arrière-plan).
   Future<void> mettreEnPause() async {
     if ((_pisteEnCours == null && _bruitFondEnCours == null) || _estEnPause) {
       return;
@@ -195,6 +206,7 @@ class AudioService {
     }
   }
 
+  /// Relance la musique et le bruit de fond à l'endroit où ils avaient été mis en pause.
   Future<void> reprendre() async {
     if ((_pisteEnCours == null && _bruitFondEnCours == null) || !_estEnPause) {
       return;
@@ -210,6 +222,7 @@ class AudioService {
     } catch (_) {}
   }
 
+  /// Coupe ou rétablit le son sur l'ensemble des lecteurs.
   Future<void> basculerMute() async {
     _estMuet = !_estMuet;
     try {
@@ -218,6 +231,7 @@ class AudioService {
     } catch (_) {}
   }
 
+  /// Libère les ressources audio quand le provider est détruit.
   void dispose() {
     _estDispose = true;
     _ambiancePlayer.dispose();

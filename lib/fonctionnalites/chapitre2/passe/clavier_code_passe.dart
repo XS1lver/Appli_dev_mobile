@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 
-/// Clavier de saisie du code dicté par le joueur du Futur pour ouvrir un tiroir.
+/// Clavier à 16 touches affiché dans l'écran du Passé pour saisir le code
+/// dicté par le joueur du Futur (ex: `OBJ-101`).
 class ClavierCodePasse extends ConsumerWidget {
+  // Disposition fixe des 16 touches en grille 4x4.
   static const _touchKeys = [
     'O',
     'B',
@@ -109,6 +111,7 @@ class ClavierCodePasse extends ConsumerWidget {
                 ),
               ),
             SizedBox(height: 3 * scale),
+            // Grille 4 colonnes x 4 lignes de touches cliquables.
             Expanded(
               child: GridView.builder(
                 padding: EdgeInsets.zero,

@@ -8,6 +8,11 @@ import '../../../partage/widgets/chronometre.dart';
 import 'panneau_superieur.dart';
 import 'panneau_inferieur.dart';
 
+/// Vue rapprochée de la machine du Passé (UNITÉ M-04).
+///
+/// Elle est découpée en deux grandes zones cliquables :
+/// - en haut : zoom sur l'écran de diagnostic ([PanneauSuperieur]),
+/// - en bas : zoom sur les 38 boutons de commande ([PanneauInferieur]).
 class EcranMachinePasse extends ConsumerStatefulWidget {
   const EcranMachinePasse({super.key});
 
@@ -16,8 +21,10 @@ class EcranMachinePasse extends ConsumerStatefulWidget {
 }
 
 class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
+  // Proportions exactes de l'image `machine_passe_v2.png` (821 x 1916 px).
   static const double _ratioImage = 821 / 1916;
 
+  /// Ouvre l'écran de zoom demandé (panneau supérieur ou inférieur).
   void _zoomerSurPanneau(Widget ecranPanneau) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => ecranPanneau),
@@ -106,9 +113,11 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   }
 }
 
-/// Widget réutilisable pour toutes les zones interactives du jeu.
+/// Widget réutilisable pour placer une zone cliquable par-dessus une image.
 ///
-/// Au tap, déclenche un retour haptique (et le son de bouton si [jouerSon] est actif).
+/// Au tap, déclenche une légère vibration (et joue le bruit de bouton si
+/// [jouerSon] vaut `true`). Si [modeDebug] vaut `true`, la zone s'affiche
+/// en rouge transparent pour vérifier sa position pendant le développement.
 class ZoneInteractive extends ConsumerStatefulWidget {
   final VoidCallback auClic;
   final bool modeDebug;

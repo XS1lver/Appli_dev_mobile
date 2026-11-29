@@ -37,7 +37,7 @@ class PadDeverrouillage extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Indicateurs de saisie
+        // Cases d'indicateurs : affichent '?' tant que la flèche n'a pas été saisie.
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(longueurCombinaison, (i) {
@@ -93,6 +93,7 @@ class PadDeverrouillage extends ConsumerWidget {
     );
   }
 
+  /// Bouton carré individuel du pavé directionnel (flèche cliquable avec son).
   Widget _bouton(WidgetRef ref, String symbole, IconData icone, double taille) {
     return GestureDetector(
       onTap: () {

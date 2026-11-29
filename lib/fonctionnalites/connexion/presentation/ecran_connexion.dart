@@ -10,6 +10,13 @@ import 'widgets/panneau_classement.dart';
 import 'widgets/panneau_menu.dart';
 import 'widgets/section_selection_role.dart';
 
+/// Écran du menu principal affiché au démarrage de l'application (`/`).
+///
+/// Permet de :
+/// - saisir son pseudonyme,
+/// - reprendre une partie déjà commencée si elle existe,
+/// - choisir son camp (Le Passé ou Le Futur) pour démarrer au Chapitre 1,
+/// - consulter le classement des meilleurs temps.
 class EcranConnexion extends ConsumerStatefulWidget {
   const EcranConnexion({super.key});
 
@@ -24,6 +31,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
   @override
   void initState() {
     super.initState();
+    // Lance la musique du menu une fois l'écran affiché.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(audioServiceProvider).demarrerMenu();
@@ -38,6 +46,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
     super.dispose();
   }
 
+  /// Pré-remplit le dernier pseudo utilisé et vérifie s'il y a une partie à reprendre.
   Future<void> _chargerDonneesInitiales() async {
     _pseudoController.text = await leaderboardService.chargerPseudo();
     final route = await leaderboardService.chargerRouteEnCours();
@@ -46,6 +55,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
     }
   }
 
+  /// Valide le pseudo, démarre une nouvelle partie au Chapitre 1 et lance l'audio.
   Future<void> _rejoindreJeu(String role) async {
     final pseudo = _pseudoController.text.trim();
     if (pseudo.length < 2 || pseudo.length > 20) {
@@ -69,6 +79,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
     context.go(route);
   }
 
+  /// Relance une partie sauvegardée exactement à l'écran où le joueur s'était arrêté.
   void _reprendrePartie() {
     final route = _routeEnCours;
     if (route == null) return;
@@ -81,6 +92,7 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
     context.go(route);
   }
 
+  /// Supprime la partie en cours si le joueur ne souhaite plus la reprendre.
   Future<void> _abandonnerPartie() async {
     await leaderboardService.effacerRouteEnCours();
     if (mounted) {
@@ -95,11 +107,13 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
       body: Stack(
         fit: StackFit.expand,
         children: [
+          // Illustration de fond du menu (Passé à gauche, Futur à droite).
           Image.asset(
             'assets/images/menu_principal.jpeg',
             fit: BoxFit.cover,
             alignment: Alignment.topCenter,
           ),
+          // Voile sombre progressif pour que le texte reste bien lisible dessus.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

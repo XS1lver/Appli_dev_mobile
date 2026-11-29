@@ -6,9 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modeles/score_leaderboard.dart';
 
+/// Instance partagée pour le chronomètre de partie, la reprise et le classement.
 final leaderboardService = LeaderboardService();
 
+/// Gère :
+/// - la sauvegarde du pseudo, de la route en cours et de l'heure de début de partie,
+/// - l'envoi du temps final au serveur,
+/// - la récupération du classement et la recherche d'un joueur.
 class LeaderboardService {
+  // Peut être remplacé à la compilation via --dart-define=LEADERBOARD_API_URL=...
   static const _apiRootOverride = String.fromEnvironment('LEADERBOARD_API_URL');
   static const _pseudoKey = 'leaderboard_pseudo';
   static const _debutPartieKey = 'leaderboard_debut_partie_ms';
@@ -21,6 +27,7 @@ class LeaderboardService {
 
   int? get debutPartieMs => _debutPartieMs;
 
+  /// Adresse du serveur : sur émulateur Android, `10.0.2.2` pointe vers le PC hôte.
   String get apiRoot {
     if (_apiRootOverride.isNotEmpty) return _apiRootOverride;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -29,16 +36,19 @@ class LeaderboardService {
     return 'http://localhost:3000/api';
   }
 
+  /// Lit le dernier pseudonyme enregistré sur le téléphone.
   Future<String> chargerPseudo() async {
     final preferences = await SharedPreferences.getInstance();
     return preferences.getString(_pseudoKey) ?? '';
   }
 
+  /// Sauvegarde le pseudonyme saisi dans le menu principal.
   Future<void> enregistrerPseudo(String pseudo) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_pseudoKey, pseudo.trim());
   }
 
+  /// Récupère l'heure de départ de la partie (en ms), ou la crée si absente.
   Future<int> chargerDebutPartie() async {
     if (_debutPartieMs != null) return _debutPartieMs!;
     final preferences = await SharedPreferences.getInstance();
@@ -51,6 +61,7 @@ class LeaderboardService {
     return debut;
   }
 
+  /// Enregistre un nouveau départ de chronomètre pour une nouvelle partie.
   Future<void> demarrerPartie() async {
     final preferences = await SharedPreferences.getInstance();
     final maintenant = DateTime.now().millisecondsSinceEpoch;
@@ -59,11 +70,13 @@ class LeaderboardService {
     await preferences.remove(_scoreEnAttenteKey);
   }
 
+  /// Sauvegarde l'écran actuel (`/passe`, `/chapitre2/futur`, etc.) pour pouvoir reprendre.
   Future<void> enregistrerRouteEnCours(String route) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_routeEnCoursKey, route);
   }
 
+  /// Retourne la route sauvegardée s'il existe bien une partie commencée.
   Future<String?> chargerRouteEnCours() async {
     final preferences = await SharedPreferences.getInstance();
     final route = preferences.getString(_routeEnCoursKey);
@@ -73,11 +86,15 @@ class LeaderboardService {
     return route;
   }
 
+  /// Efface la partie en cours (ex: abandon depuis le menu ou fin de jeu).
   Future<void> effacerRouteEnCours() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.remove(_routeEnCoursKey);
   }
 
+  /// Calcule la durée écoulée depuis le début de la partie et l'envoie au serveur.
+  ///
+  /// Si l'envoi échoue (hors ligne), le score reste gardé en attente pour réessayer.
   Future<bool> terminerPartie() async {
     final preferences = await SharedPreferences.getInstance();
     derniereErreur = null;
@@ -129,6 +146,7 @@ class LeaderboardService {
     }
   }
 
+  /// Récupère le top 10 des meilleurs temps sur le serveur.
   Future<List<ScoreLeaderboard>> chargerClassement() async {
     final response = await _client
         .get(_uri('/leaderboard', {'limit': '10'}))
@@ -141,6 +159,7 @@ class LeaderboardService {
         .toList();
   }
 
+  /// Cherche le meilleur score et le rang d'un joueur précis par son pseudo.
   Future<ScoreLeaderboard?> rechercherJoueur(String pseudo) async {
     final response = await _client
         .get(_uri('/leaderboard/search', {'pseudo': pseudo.trim()}))

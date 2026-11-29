@@ -60,6 +60,7 @@ class SectionSelectionRole extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: Colors.white54),
           ),
           const SizedBox(height: 14),
+          // Deux cartes côte à côte : Le Passé à gauche (orange) et Le Futur à droite (cyan).
           Row(
             children: [
               Expanded(
@@ -138,6 +139,7 @@ class BoutonRole extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Icône du rôle dans un petit cercle coloré.
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -148,6 +150,7 @@ class BoutonRole extends ConsumerWidget {
                 child: Icon(icone, size: 32, color: couleur),
               ),
               const SizedBox(height: 12),
+              // FittedBox rétrécit le titre si l'écran du téléphone est très étroit.
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

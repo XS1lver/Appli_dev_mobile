@@ -18,6 +18,7 @@ class BanniereReprisePartie extends ConsumerWidget {
     required this.onAbandonner,
   });
 
+  /// Transforme la route technique (`/chapitre2/passe`) en texte lisible.
   String _libelleRoute(String route) {
     return switch (route) {
       '/passe' => 'Chapitre 1 — Le Passé',
@@ -37,6 +38,7 @@ class BanniereReprisePartie extends ConsumerWidget {
         children: [
           const Icon(Icons.play_circle_outline, color: cyanMachine),
           const SizedBox(width: 12),
+          // Nom du chapitre et de l'époque où le joueur s'était arrêté.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,6 +60,7 @@ class BanniereReprisePartie extends ConsumerWidget {
               ],
             ),
           ),
+          // Bouton principal pour retourner directement dans la partie.
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: cyanMachine,
@@ -73,6 +76,7 @@ class BanniereReprisePartie extends ConsumerWidget {
             },
             child: const Text('REPRENDRE'),
           ),
+          // Petite croix pour supprimer la sauvegarde en cours.
           IconButton(
             tooltip: 'Abandonner la partie en cours',
             color: Colors.white70,

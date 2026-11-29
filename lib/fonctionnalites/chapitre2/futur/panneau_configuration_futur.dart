@@ -5,7 +5,8 @@ import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 import '../modeles/scenario_objet.dart';
 
-/// Affiche la consigne et les choix de configuration d'un module objet.
+/// Deuxième phase d'une étape côté Futur : affiche le module à configurer,
+/// la consigne et la liste des réponses cliquables (QCM).
 class PanneauConfigurationFutur extends ConsumerWidget {
   final ConceptObjet concept;
   final String? message;

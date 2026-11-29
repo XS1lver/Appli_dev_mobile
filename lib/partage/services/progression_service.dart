@@ -6,15 +6,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modeles/etat_jeu.dart';
 
+/// Provider Riverpod donnant accès au service d'envoi de progression.
 final progressionServiceProvider = Provider<ProgressionService>((ref) {
   return ProgressionService();
 });
 
+/// Envoie un rapport d'avancement au serveur de suivi, avec mise en file
+/// d'attente locale sur le téléphone en cas de coupure réseau.
 class ProgressionService {
   static const _cleFileAttente = 'rapports_progression_en_attente';
 
   static const String _urlEndpoint = 'https://100.123.75.62:3005/api/progression';
 
+  /// Tente d'envoyer le [rapport] ; s'il échoue, le stocke pour plus tard.
   Future<bool> envoyerProgression(EtatSauvegardeJoueur rapport) async {
     try {
       final response = await http

@@ -5,11 +5,16 @@ import 'package:http/http.dart' as http;
 import '../modeles/scenario_chapitre1.dart';
 import '../../../partage/services/leaderboard_service.dart';
 
+/// Instance partagée du service réseau pour le Chapitre 1.
 final chapitre1Service = Chapitre1Service();
 
+/// Gère les échanges HTTP avec le serveur pour le Chapitre 1 :
+/// - récupérer la configuration (pages du manuel, infos de démarrage),
+/// - vérifier si un bouton pressé (Passé) ou une combinaison (Futur) est juste.
 class Chapitre1Service {
   final http.Client _client = http.Client();
 
+  /// Télécharge les données initiales du Chapitre 1 depuis le serveur (max 5 s).
   Future<ScenarioChapitre1> charger() async {
     final response = await _client
         .get(_uri('/chapitre1'))
@@ -17,6 +22,7 @@ class Chapitre1Service {
     return ScenarioChapitre1.fromJson(_decodeResponse(response));
   }
 
+  /// Demande au serveur si le [bouton] appuyé à l'[etape] actuelle est le bon.
   Future<bool> verifierBouton({required int etape, required int bouton}) async {
     final response = await _client
         .post(
@@ -28,6 +34,7 @@ class Chapitre1Service {
     return _decodeResponse(response)['correct'] as bool;
   }
 
+  /// Demande au serveur si la [combinaison] de flèches déverrouille la [page].
   Future<bool> verifierCombinaison({
     required int page,
     required List<String> combinaison,
@@ -42,6 +49,7 @@ class Chapitre1Service {
     return _decodeResponse(response)['correct'] as bool;
   }
 
+  /// Construit l'URL complète en collant le chemin à l'adresse de base du serveur.
   Uri _uri(String path) {
     final root = leaderboardService.apiRoot.endsWith('/')
         ? leaderboardService.apiRoot.substring(
@@ -52,6 +60,7 @@ class Chapitre1Service {
     return Uri.parse('$root$path');
   }
 
+  /// Transforme la réponse texte JSON en Map et lève une erreur si le serveur a répondu KO.
   Map<String, dynamic> _decodeResponse(http.Response response) {
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode < 200 || response.statusCode >= 300) {

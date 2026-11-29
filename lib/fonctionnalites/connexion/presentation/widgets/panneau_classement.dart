@@ -27,6 +27,7 @@ class _PanneauClassementState extends ConsumerState<PanneauClassement> {
   @override
   void initState() {
     super.initState();
+    // Charge le classement automatiquement dès l'ouverture du menu.
     _chargerClassement();
   }
 
@@ -36,6 +37,7 @@ class _PanneauClassementState extends ConsumerState<PanneauClassement> {
     super.dispose();
   }
 
+  /// Demande au serveur les 10 meilleurs temps enregistrés.
   Future<void> _chargerClassement() async {
     setState(() {
       _chargementClassement = true;
@@ -55,6 +57,7 @@ class _PanneauClassementState extends ConsumerState<PanneauClassement> {
     }
   }
 
+  /// Interroge le serveur pour retrouver le score et le rang du pseudo tapé.
   Future<void> _rechercherJoueur() async {
     final pseudo = _rechercheController.text.trim();
     if (pseudo.isEmpty) return;
@@ -198,6 +201,7 @@ class _PanneauClassementState extends ConsumerState<PanneauClassement> {
   }
 }
 
+/// Affiche une ligne du tableau des scores (rang, pseudo et temps formaté `MM:SS.CC`).
 class _LigneScore extends StatelessWidget {
   const _LigneScore({
     required this.score,
@@ -209,6 +213,7 @@ class _LigneScore extends StatelessWidget {
   final int? rang;
   final bool joueurRecherche;
 
+  /// Donne une couleur spéciale au podium (#1 orange, #2 et #3 cyan).
   Color _couleurRang() {
     if (rang == 1) return orangeMachine;
     if (rang == 2 || rang == 3) return cyanMachine;
@@ -217,6 +222,7 @@ class _LigneScore extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Convertit les millisecondes en minutes, secondes et centièmes.
     final totalSecondes = score.tempsMs ~/ 1000;
     final centiemes = (score.tempsMs % 1000) ~/ 10;
     final temps =
