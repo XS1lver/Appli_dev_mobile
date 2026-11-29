@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 import '../constantes_chapitre2.dart';
@@ -225,6 +226,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
       return EcranChargementChapitre2(
         chargement: _chargementQuestions,
         erreur: _erreurQuestions,
+        couleurFond: fondEcranPasse,
         onReessayer: () {
           setState(() {
             _chargementQuestions = true;
@@ -242,6 +244,7 @@ class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
       hauteurImage: _imageHeight,
       zoom: _zoom,
       cheminImage: 'assets/images/passe/machine_passe_zoom_haut_v2.png',
+      couleurFond: fondEcranPasse,
       zoneEcran: (w, h, _) =>
           Rect.fromLTWH(w * 0.15, h * 0.35, w * 0.515, h * 0.265),
       paddingZone: (imageScale) => 8 * imageScale,

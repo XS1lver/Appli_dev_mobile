@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'ecran_machine.dart';
@@ -31,7 +32,7 @@ class _EcranSalleState extends ConsumerState<EcranSalle> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: fondEcranPasse,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -85,9 +86,9 @@ class _EcranSalleState extends ConsumerState<EcranSalle> {
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,
-              child: IconButton(
+              child: boutonActionEcran(
                 tooltip: 'Retour au menu de connexion',
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                icone: Icons.arrow_back,
                 onPressed: () {
                   ref.read(audioServiceProvider).jouerBouton();
                   if (Navigator.of(context).canPop()) {

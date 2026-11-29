@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'panneau_superieur.dart';
@@ -26,9 +27,9 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: fondEcranPasse,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: fondAppBarEpoque,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white, size: 28),
         title: const Text(

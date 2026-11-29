@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modeles/scenario_chapitre1.dart';
 import '../services/chapitre1_service.dart';
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 import '../../../partage/widgets/chronometre.dart';
@@ -185,13 +186,13 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
   Widget build(BuildContext context) {
     if (!_chargementTermine) {
       return const Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: fondEcranFutur,
         body: Center(child: CircularProgressIndicator()),
       );
     }
     if (_erreurChargement != null) {
       return Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: fondEcranFutur,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -199,7 +200,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
               Text(
                 'Manuel indisponible\n$_erreurChargement',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: texteSurFondEpoque),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -223,7 +224,7 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
     final bool pageVerrouillee = !_pagesDeverrouillees[_page];
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: fondEcranFutur,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final imageScale = (constraints.maxWidth / _imageWidth).clamp(
@@ -295,13 +296,13 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
               SafeArea(
                 child: Align(
                   alignment: Alignment.topLeft,
-                  child: IconButton(
+                  child: boutonActionEcran(
                     tooltip: 'Retour',
+                    icone: Icons.arrow_back,
                     onPressed: () {
                       ref.read(audioServiceProvider).jouerBouton();
                       Navigator.of(context).pop();
                     },
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
                   ),
                 ),
               ),
@@ -317,13 +318,13 @@ class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
               SafeArea(
                 child: Align(
                   alignment: Alignment.topRight,
-                  child: IconButton(
+                  child: boutonActionEcran(
                     tooltip: 'Verrouiller à nouveau le manuel',
+                    icone: Icons.restart_alt,
                     onPressed: () {
                       ref.read(audioServiceProvider).jouerBouton();
                       _reinitialiserManuel();
                     },
-                    icon: const Icon(Icons.restart_alt, color: Colors.white),
                   ),
                 ),
               ),

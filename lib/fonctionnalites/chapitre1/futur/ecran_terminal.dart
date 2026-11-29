@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'ecran_zoom_machine.dart';
@@ -36,7 +37,7 @@ class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: fondEcranFutur,
       body: LayoutBuilder(
         builder: (context, constraints) => Stack(
           fit: StackFit.expand,

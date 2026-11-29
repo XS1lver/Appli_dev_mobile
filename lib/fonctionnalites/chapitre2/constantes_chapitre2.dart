@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../noyau/theme/couleurs_epoques.dart';
+
 const cyanMachine = Color(0xFF55E7F5);
 const orangeMachine = Color(0xFFFFA849);
 
@@ -25,18 +27,4 @@ Widget machineAction({
   required String tooltip,
   required IconData icone,
   required VoidCallback? onPressed,
-}) {
-  return Padding(
-    padding: const EdgeInsets.all(8),
-    child: Material(
-      color: Colors.black.withValues(alpha: 0.6),
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        color: Colors.white,
-        icon: Icon(icone),
-      ),
-    ),
-  );
-}
+}) => boutonActionEcran(tooltip: tooltip, icone: icone, onPressed: onPressed);

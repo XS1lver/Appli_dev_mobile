@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 import '../modeles/scenario_objet.dart';
@@ -184,6 +185,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
       return EcranChargementChapitre2(
         chargement: _chargementQuestions,
         erreur: _erreurQuestions,
+        couleurFond: fondEcranFutur,
         onReessayer: () {
           setState(() {
             _chargementQuestions = true;
@@ -201,6 +203,7 @@ class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
       hauteurImage: _imageHeight,
       zoom: _zoom,
       cheminImage: 'assets/images/futur/zoom_superieur.png',
+      couleurFond: fondEcranFutur,
       zoneEcran: (_, _, s) => Rect.fromLTWH(327 * s, 850 * s, 313 * s, 214 * s),
       paddingZone: (imageScale) => 6 * imageScale,
       partieTerminee: termine,

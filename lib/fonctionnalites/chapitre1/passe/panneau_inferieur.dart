@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modeles/scenario_demarrage.dart';
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import '../../../partage/widgets/ecran_crash_transition.dart';
@@ -25,7 +26,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
 
   Widget _ecranConfiguration({String? message}) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: fondEcranPasse,
       body: Center(
         child: message == null
             ? const CircularProgressIndicator()
@@ -35,7 +36,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                   Text(
                     'Configuration indisponible\n$message',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: texteSurFondEpoque),
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
@@ -140,9 +141,9 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
     final bool estTermine = scenario.etape == nombreEtapes;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: fondEcranPasse,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: fondAppBarEpoque,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../noyau/theme/couleurs_epoques.dart';
 import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import '../constantes_chapitre2.dart';
@@ -12,19 +13,21 @@ import '../constantes_chapitre2.dart';
 class EcranChargementChapitre2 extends ConsumerWidget {
   final bool chargement;
   final String? erreur;
+  final Color couleurFond;
   final VoidCallback onReessayer;
 
   const EcranChargementChapitre2({
     super.key,
     required this.chargement,
     required this.erreur,
+    required this.couleurFond,
     required this.onReessayer,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: couleurFond,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -37,7 +40,7 @@ class EcranChargementChapitre2 extends ConsumerWidget {
                 Text(
                   'Questions indisponibles${erreur == null ? '' : '\n$erreur'}',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: texteSurFondEpoque),
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
@@ -64,6 +67,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
   final double hauteurImage;
   final double zoom;
   final String cheminImage;
+  final Color couleurFond;
   final Rect Function(double imageWidth, double imageHeight, double imageScale)
   zoneEcran;
   final double Function(double imageScale) paddingZone;
@@ -79,6 +83,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
     required this.hauteurImage,
     required this.zoom,
     required this.cheminImage,
+    required this.couleurFond,
     required this.zoneEcran,
     required this.paddingZone,
     required this.partieTerminee,
@@ -91,7 +96,7 @@ class CadreMachineChapitre2 extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: couleurFond,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final imageScale = math.min(
