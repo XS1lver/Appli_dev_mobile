@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import '../constantes_chapitre2.dart';
 
 /// Écran de chargement ou d'erreur affiché avant la disponibilité des questions.
-class EcranChargementChapitre2 extends StatelessWidget {
+class EcranChargementChapitre2 extends ConsumerWidget {
   final bool chargement;
   final String? erreur;
   final VoidCallback onReessayer;
@@ -20,7 +22,7 @@ class EcranChargementChapitre2 extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Center(
@@ -39,7 +41,10 @@ class EcranChargementChapitre2 extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: onReessayer,
+                  onPressed: () {
+                    ref.read(audioServiceProvider).jouerBouton();
+                    onReessayer();
+                  },
                   icon: const Icon(Icons.refresh),
                   label: const Text('Réessayer'),
                 ),
@@ -54,7 +59,7 @@ class EcranChargementChapitre2 extends StatelessWidget {
 
 /// Gabarit commun aux écrans Passé et Futur du chapitre 2 (image zoomée,
 /// zone d'interface positionnée, bouton retour, chronomètre et réinitialisation).
-class CadreMachineChapitre2 extends StatelessWidget {
+class CadreMachineChapitre2 extends ConsumerWidget {
   final double largeurImage;
   final double hauteurImage;
   final double zoom;
@@ -84,7 +89,7 @@ class CadreMachineChapitre2 extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: Colors.black,
       body: LayoutBuilder(
@@ -134,7 +139,10 @@ class CadreMachineChapitre2 extends StatelessWidget {
                     icone: Icons.arrow_back,
                     onPressed: partieTerminee && !scoreEnvoiTermine
                         ? null
-                        : () => context.go('/'),
+                        : () {
+                            ref.read(audioServiceProvider).jouerBouton();
+                            context.go('/');
+                          },
                   ),
                 ),
               ),
@@ -156,7 +164,10 @@ class CadreMachineChapitre2 extends StatelessWidget {
                   child: machineAction(
                     tooltip: 'Réinitialiser mon parcours',
                     icone: Icons.restart_alt,
-                    onPressed: onReinitialiser,
+                    onPressed: () {
+                      ref.read(audioServiceProvider).jouerBouton();
+                      onReinitialiser();
+                    },
                   ),
                 ),
               ),

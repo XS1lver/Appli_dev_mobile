@@ -16,26 +16,135 @@ enum PisteAmbiance {
   final String cheminAsset;
 }
 
-/// Gère la musique d'ambiance du menu principal et des parties.
+enum BruitFond {
+  passe('audios/old_computer.wav'),
+  futur('audios/server_sound.wav');
+
+  const BruitFond(this.cheminAsset);
+  final String cheminAsset;
+}
+
+/// Gère la musique d'ambiance, les bruits de fond par époque et les effets sonores.
 class AudioService {
-  static const double _volumeNormal = 0.35;
+  static const double _volumeNormal = 0.20;
+  static const double _volumeBruitFond = 1.0;
+  static const double _volumeBouton = 0.80;
+  static const String _cheminSonBouton = 'audios/buttons.wav';
+
+  static final AudioContext _contexteMixage = AudioContext(
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
 
   final AudioPlayer _ambiancePlayer = AudioPlayer();
+  final AudioPlayer _bruitFondPlayer = AudioPlayer();
+  Future<AudioPool>? _boutonPoolFuture;
+  AudioPool? _boutonPool;
   PisteAmbiance? _pisteEnCours;
+  BruitFond? _bruitFondEnCours;
   bool _estEnPause = false;
   bool _estMuet = false;
+  bool _estDispose = false;
 
   bool get estMuet => _estMuet;
   bool get estLance => _pisteEnCours != null;
   PisteAmbiance? get pisteEnCours => _pisteEnCours;
+  BruitFond? get bruitFondEnCours => _bruitFondEnCours;
 
-  /// Lance la musique du menu principal en boucle.
-  Future<void> demarrerMenu() => _jouerPiste(PisteAmbiance.menu);
+  /// Lance la musique du menu principal en boucle et coupe les bruits de salle.
+  Future<void> demarrerMenu() async {
+    _prechargerEffets();
+    await arreterBruitFond();
+    await _jouerPiste(PisteAmbiance.menu);
+  }
 
-  /// Lance la musique de partie en boucle.
-  Future<void> demarrerAmbiance() => _jouerPiste(PisteAmbiance.partie);
+  /// Lance la musique de partie en boucle, et optionnellement le bruit de fond d'époque.
+  Future<void> demarrerAmbiance({BruitFond? bruitFond}) async {
+    _prechargerEffets();
+    await _jouerPiste(PisteAmbiance.partie);
+    if (bruitFond != null) {
+      await demarrerBruitFond(bruitFond);
+    }
+  }
+
+  /// Lance le bruit de fond en boucle pour l'époque donnée (Passé ou Futur).
+  Future<void> demarrerBruitFond(BruitFond bruit) async {
+    if (_estDispose) return;
+    if (_bruitFondEnCours == bruit && !_estEnPause) return;
+
+    final ancienBruit = _bruitFondEnCours;
+    _bruitFondEnCours = bruit;
+    _estEnPause = false;
+
+    try {
+      if (ancienBruit != null && ancienBruit != bruit) {
+        await _bruitFondPlayer.stop();
+      }
+      await _bruitFondPlayer.setAudioContext(_contexteMixage);
+      await _bruitFondPlayer.setReleaseMode(ReleaseMode.loop);
+      await _bruitFondPlayer.setVolume(_estMuet ? 0.0 : _volumeBruitFond);
+      await _bruitFondPlayer.play(AssetSource(bruit.cheminAsset));
+    } catch (e) {
+      _bruitFondEnCours = null;
+      debugPrint('Impossible de lancer le bruit de fond ($bruit) : $e');
+    }
+  }
+
+  /// Arrête le bruit de fond d'époque en cours.
+  Future<void> arreterBruitFond() async {
+    if (_bruitFondEnCours == null) return;
+    _bruitFondEnCours = null;
+    try {
+      await _bruitFondPlayer.stop();
+    } catch (e) {
+      debugPrint('Erreur lors de l\'arrêt du bruit de fond : $e');
+    }
+  }
+
+  /// Joue le son de clic de bouton.
+  Future<void> jouerBouton() async {
+    if (_estMuet || _estDispose) return;
+    try {
+      final pool = await _obtenirBoutonPool();
+      if (_estMuet || _estDispose) return;
+      await pool.start(volume: _volumeBouton);
+    } catch (e) {
+      _boutonPoolFuture = null;
+      debugPrint('Impossible de jouer le son de bouton : $e');
+    }
+  }
+
+  Future<void> _prechargerEffets() async {
+    if (_estDispose) return;
+    try {
+      await _obtenirBoutonPool();
+    } catch (e) {
+      _boutonPoolFuture = null;
+      debugPrint('Préchargement audio bouton ignoré : $e');
+    }
+  }
+
+  Future<AudioPool> _obtenirBoutonPool() {
+    return _boutonPoolFuture ??= AudioPool.create(
+      source: AssetSource(_cheminSonBouton),
+      minPlayers: 1,
+      maxPlayers: 4,
+      audioContext: _contexteMixage,
+    ).then((pool) {
+      if (_estDispose) {
+        pool.dispose();
+      } else {
+        _boutonPool = pool;
+      }
+      return pool;
+    });
+  }
 
   Future<void> _jouerPiste(PisteAmbiance piste) async {
+    if (_estDispose) return;
     if (_pisteEnCours == piste && !_estEnPause) return;
 
     final anciennePiste = _pisteEnCours;
@@ -56,8 +165,9 @@ class AudioService {
     }
   }
 
-  /// Arrête toute musique d'ambiance en cours.
+  /// Arrête toute musique d'ambiance et bruit de fond en cours.
   Future<void> arreterAmbiance() async {
+    await arreterBruitFond();
     if (_pisteEnCours == null) return;
     _pisteEnCours = null;
     _estEnPause = false;
@@ -69,20 +179,34 @@ class AudioService {
   }
 
   Future<void> mettreEnPause() async {
-    if (_pisteEnCours == null || _estEnPause) return;
+    if ((_pisteEnCours == null && _bruitFondEnCours == null) || _estEnPause) {
+      return;
+    }
     _estEnPause = true;
     try {
-      await _ambiancePlayer.pause();
+      if (_pisteEnCours != null) {
+        await _ambiancePlayer.pause();
+      }
+      if (_bruitFondEnCours != null) {
+        await _bruitFondPlayer.pause();
+      }
     } catch (_) {
       _estEnPause = false;
     }
   }
 
   Future<void> reprendre() async {
-    if (_pisteEnCours == null || !_estEnPause) return;
+    if ((_pisteEnCours == null && _bruitFondEnCours == null) || !_estEnPause) {
+      return;
+    }
     _estEnPause = false;
     try {
-      await _ambiancePlayer.resume();
+      if (_pisteEnCours != null) {
+        await _ambiancePlayer.resume();
+      }
+      if (_bruitFondEnCours != null) {
+        await _bruitFondPlayer.resume();
+      }
     } catch (_) {}
   }
 
@@ -90,10 +214,14 @@ class AudioService {
     _estMuet = !_estMuet;
     try {
       await _ambiancePlayer.setVolume(_estMuet ? 0.0 : _volumeNormal);
+      await _bruitFondPlayer.setVolume(_estMuet ? 0.0 : _volumeBruitFond);
     } catch (_) {}
   }
 
   void dispose() {
+    _estDispose = true;
     _ambiancePlayer.dispose();
+    _bruitFondPlayer.dispose();
+    _boutonPool?.dispose();
   }
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 
 /// Affiche le code à dicter au joueur du Passé avant réception de la notion.
-class PanneauCodeFutur extends StatelessWidget {
+class PanneauCodeFutur extends ConsumerWidget {
   final int etape;
   final int totalEtapes;
   final int nombreErreurs;
@@ -22,7 +24,7 @@ class PanneauCodeFutur extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DecoratedBox(
       decoration: const BoxDecoration(color: Color(0xEF001015)),
       child: Padding(
@@ -62,7 +64,10 @@ class PanneauCodeFutur extends StatelessWidget {
                 color: cyanMachine,
                 child: InkWell(
                   key: const ValueKey('notion-recue'),
-                  onTap: onNotionRecue,
+                  onTap: () {
+                    ref.read(audioServiceProvider).jouerBouton();
+                    onNotionRecue();
+                  },
                   child: Center(
                     child: Text(
                       'J\u2019AI REÇU LA NOTION DU PASSÉ',

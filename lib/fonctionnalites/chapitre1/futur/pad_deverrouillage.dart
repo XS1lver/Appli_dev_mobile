@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import 'donnees_manuel.dart';
 
 /// Pad directionnel en croix avec indicateurs de saisie.
 ///
 /// Toutes les dimensions sont proportionnelles à [imageScale] afin de rester
 /// cohérentes avec l'image de fond quel que soit l'appareil.
-class PadDeverrouillage extends StatelessWidget {
+class PadDeverrouillage extends ConsumerWidget {
   /// Nombre total de directions attendues dans la combinaison.
   final int longueurCombinaison;
 
@@ -28,7 +30,7 @@ class PadDeverrouillage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tailleCase = 16 * imageScale;
     final tailleBouton = 24 * imageScale;
 
@@ -75,25 +77,28 @@ class PadDeverrouillage extends StatelessWidget {
         ),
         SizedBox(height: 4 * imageScale),
         // Pad directionnel en croix
-        _bouton('↑', Icons.arrow_upward, tailleBouton),
+        _bouton(ref, '↑', Icons.arrow_upward, tailleBouton),
         SizedBox(height: 2 * imageScale),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _bouton('←', Icons.arrow_back, tailleBouton),
+            _bouton(ref, '←', Icons.arrow_back, tailleBouton),
             SizedBox(width: tailleBouton),
-            _bouton('→', Icons.arrow_forward, tailleBouton),
+            _bouton(ref, '→', Icons.arrow_forward, tailleBouton),
           ],
         ),
         SizedBox(height: 2 * imageScale),
-        _bouton('↓', Icons.arrow_downward, tailleBouton),
+        _bouton(ref, '↓', Icons.arrow_downward, tailleBouton),
       ],
     );
   }
 
-  Widget _bouton(String symbole, IconData icone, double taille) {
+  Widget _bouton(WidgetRef ref, String symbole, IconData icone, double taille) {
     return GestureDetector(
-      onTap: () => onDirection(symbole),
+      onTap: () {
+        ref.read(audioServiceProvider).jouerBouton();
+        onDirection(symbole);
+      },
       child: Container(
         width: taille,
         height: taille,

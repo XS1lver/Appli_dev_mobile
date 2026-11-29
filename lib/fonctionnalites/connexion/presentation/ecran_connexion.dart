@@ -111,9 +111,17 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
         ? (role == 'passe' ? '/chapitre2/passe' : '/chapitre2/futur')
         : (role == 'passe' ? '/passe' : '/futur');
     await leaderboardService.enregistrerRouteEnCours(route);
-    ref.read(audioServiceProvider).demarrerAmbiance();
+    ref.read(audioServiceProvider).demarrerAmbiance(
+          bruitFond: role == 'passe' ? BruitFond.passe : BruitFond.futur,
+        );
     if (!mounted) return;
     context.go(route);
+  }
+
+  BruitFond? _bruitFondPourRoute(String route) {
+    if (route.contains('passe')) return BruitFond.passe;
+    if (route.contains('futur')) return BruitFond.futur;
+    return null;
   }
 
   String _libelleRoute(String route) {
@@ -210,16 +218,21 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                           ),
                           FilledButton(
                             onPressed: () {
-                              ref
-                                  .read(audioServiceProvider)
-                                  .demarrerAmbiance();
+                              final audio = ref.read(audioServiceProvider);
+                              audio.jouerBouton();
+                              audio.demarrerAmbiance(
+                                bruitFond: _bruitFondPourRoute(_routeEnCours!),
+                              );
                               context.go(_routeEnCours!);
                             },
                             child: const Text('REPRENDRE'),
                           ),
                           IconButton(
                             tooltip: 'Abandonner la partie en cours',
-                            onPressed: _abandonnerPartie,
+                            onPressed: () {
+                              ref.read(audioServiceProvider).jouerBouton();
+                              _abandonnerPartie();
+                            },
                             icon: const Icon(Icons.close, size: 18),
                           ),
                         ],
@@ -310,7 +323,10 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                   const SizedBox(width: 8),
                   IconButton(
                     tooltip: 'Actualiser le classement',
-                    onPressed: _chargerClassement,
+                    onPressed: () {
+                      ref.read(audioServiceProvider).jouerBouton();
+                      _chargerClassement();
+                    },
                     icon: const Icon(Icons.refresh),
                   ),
                 ],
@@ -362,7 +378,10 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                       tooltip: 'Rechercher',
                       onPressed: _chargementRecherche
                           ? null
-                          : _rechercherJoueur,
+                          : () {
+                              ref.read(audioServiceProvider).jouerBouton();
+                              _rechercherJoueur();
+                            },
                       icon: const Icon(Icons.arrow_forward),
                     ),
                   ],
@@ -442,7 +461,7 @@ class _LigneScore extends StatelessWidget {
 }
 
 /// Widget privé réutilisable pour les cartes de sélection de rôle
-class _BoutonRole extends StatelessWidget {
+class _BoutonRole extends ConsumerWidget {
   final String titre;
   final String sousTitre;
   final IconData icone;
@@ -458,11 +477,14 @@ class _BoutonRole extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: auClic,
+        onTap: () {
+          ref.read(audioServiceProvider).jouerBouton();
+          auClic();
+        },
         borderRadius: BorderRadius.circular(16),
         hoverColor: couleur.withValues(alpha: 0.1),
         child: Container(

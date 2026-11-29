@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modeles/scenario_demarrage.dart';
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'ecran_machine.dart';
@@ -38,9 +39,12 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: ref
-                        .read(scenarioDemarrageProvider.notifier)
-                        .chargerConfiguration,
+                    onPressed: () {
+                      ref.read(audioServiceProvider).jouerBouton();
+                      ref
+                          .read(scenarioDemarrageProvider.notifier)
+                          .chargerConfiguration();
+                    },
                     icon: const Icon(Icons.refresh),
                     label: const Text('Réessayer'),
                   ),
@@ -90,6 +94,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
         width: largeurZone,
         height: hauteurZone,
         child: ZoneInteractive(
+          jouerSon: true,
           auClic: () => _manipulerBouton(index),
           child: etatsBoutons[index]
               ? Container(
@@ -155,6 +160,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
             tooltip: 'Aller au panneau supérieur (diagnostic)',
             icon: const Icon(Icons.monitor, color: Colors.white),
             onPressed: () {
+              ref.read(audioServiceProvider).jouerBouton();
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
                   builder: (context) => const PanneauSuperieur(),
@@ -414,6 +420,7 @@ class _PanneauInferieurState extends ConsumerState<PanneauInferieur> {
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           onPressed: () {
+                            ref.read(audioServiceProvider).jouerBouton();
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => const EcranCrashTransition(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'panneau_superieur.dart';
 import 'panneau_inferieur.dart';
@@ -108,23 +109,25 @@ class _EcranMachinePasseState extends ConsumerState<EcranMachinePasse> {
 ///
 /// Au tap, déclenche un retour haptique et un bref flash visuel blanc
 /// pour confirmer que l'appui a été enregistré.
-class ZoneInteractive extends StatefulWidget {
+class ZoneInteractive extends ConsumerStatefulWidget {
   final VoidCallback auClic;
   final bool modeDebug;
+  final bool jouerSon;
   final Widget? child;
 
   const ZoneInteractive({
     super.key,
     required this.auClic,
     this.modeDebug = false,
+    this.jouerSon = false,
     this.child,
   });
 
   @override
-  State<ZoneInteractive> createState() => _ZoneInteractiveState();
+  ConsumerState<ZoneInteractive> createState() => _ZoneInteractiveState();
 }
 
-class _ZoneInteractiveState extends State<ZoneInteractive>
+class _ZoneInteractiveState extends ConsumerState<ZoneInteractive>
     with SingleTickerProviderStateMixin {
   late final AnimationController _flashCtrl;
   late final Animation<double> _flashOpacity;
@@ -149,6 +152,9 @@ class _ZoneInteractiveState extends State<ZoneInteractive>
 
   void _gererTap() {
     HapticFeedback.lightImpact();
+    if (widget.jouerSon) {
+      ref.read(audioServiceProvider).jouerBouton();
+    }
     _flashCtrl.forward(from: 0.0);
     widget.auClic();
   }

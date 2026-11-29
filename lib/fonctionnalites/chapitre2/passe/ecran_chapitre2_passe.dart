@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 import '../constantes_chapitre2.dart';
 import '../modeles/scenario_objet.dart';
@@ -11,14 +13,15 @@ import '../widgets/panneau_fin_chapitre2.dart';
 import 'clavier_code_passe.dart';
 import 'panneau_concept_passe.dart';
 
-class EcranChapitre2Passe extends StatefulWidget {
+class EcranChapitre2Passe extends ConsumerStatefulWidget {
   const EcranChapitre2Passe({super.key});
 
   @override
-  State<EcranChapitre2Passe> createState() => _EcranChapitre2PasseState();
+  ConsumerState<EcranChapitre2Passe> createState() =>
+      _EcranChapitre2PasseState();
 }
 
-class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
+class _EcranChapitre2PasseState extends ConsumerState<EcranChapitre2Passe> {
   static const double _imageWidth = 941;
   static const double _imageHeight = 1672;
   static const double _zoom = 1.2;
@@ -44,6 +47,13 @@ class _EcranChapitre2PasseState extends State<EcranChapitre2Passe> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref
+            .read(audioServiceProvider)
+            .demarrerAmbiance(bruitFond: BruitFond.passe);
+      }
+    });
     leaderboardService.enregistrerRouteEnCours('/chapitre2/passe');
     _chargerQuestions();
     _chargerProgression();

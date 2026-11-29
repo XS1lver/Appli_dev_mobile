@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 
 /// Clavier de saisie du code dicté par le joueur du Futur pour ouvrir un tiroir.
-class ClavierCodePasse extends StatelessWidget {
+class ClavierCodePasse extends ConsumerWidget {
   static const _touchKeys = [
     'O',
     'B',
@@ -43,7 +45,7 @@ class ClavierCodePasse extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xE9000B0D),
@@ -132,7 +134,10 @@ class ClavierCodePasse extends StatelessWidget {
                           : Colors.white.withValues(alpha: 0.08),
                       child: InkWell(
                         key: ValueKey('touche-$touche'),
-                        onTap: () => onTouche(touche),
+                        onTap: () {
+                          ref.read(audioServiceProvider).jouerBouton();
+                          onTouche(touche);
+                        },
                         child: Center(
                           child: Text(
                             touche,

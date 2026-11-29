@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../modeles/scenario_demarrage.dart';
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'panneau_inferieur.dart';
@@ -36,9 +37,12 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: ref
-                        .read(scenarioDemarrageProvider.notifier)
-                        .chargerConfiguration,
+                    onPressed: () {
+                      ref.read(audioServiceProvider).jouerBouton();
+                      ref
+                          .read(scenarioDemarrageProvider.notifier)
+                          .chargerConfiguration();
+                    },
                     icon: const Icon(Icons.refresh),
                     label: const Text('Réessayer'),
                   ),
@@ -86,6 +90,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
             tooltip: 'Aller au panneau inférieur (commandes)',
             icon: const Icon(Icons.tune, color: Colors.white),
             onPressed: () {
+              ref.read(audioServiceProvider).jouerBouton();
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
                   builder: (context) => const PanneauInferieur(),
@@ -268,6 +273,7 @@ class _PanneauSuperieurState extends ConsumerState<PanneauSuperieur> {
                                   padding: EdgeInsets.zero,
                                 ),
                                 onPressed: () {
+                                  ref.read(audioServiceProvider).jouerBouton();
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) =>

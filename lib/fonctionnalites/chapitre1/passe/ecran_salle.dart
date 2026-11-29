@@ -1,13 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'ecran_machine.dart';
 
-class EcranSalle extends StatelessWidget {
+class EcranSalle extends ConsumerStatefulWidget {
   const EcranSalle({super.key});
 
+  @override
+  ConsumerState<EcranSalle> createState() => _EcranSalleState();
+}
+
+class _EcranSalleState extends ConsumerState<EcranSalle> {
   static const double _ratioImage = 572 / 1024;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref
+            .read(audioServiceProvider)
+            .demarrerAmbiance(bruitFond: BruitFond.passe);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +89,7 @@ class EcranSalle extends StatelessWidget {
                 tooltip: 'Retour au menu de connexion',
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
                 onPressed: () {
+                  ref.read(audioServiceProvider).jouerBouton();
                   if (Navigator.of(context).canPop()) {
                     Navigator.of(context).pop();
                   } else {

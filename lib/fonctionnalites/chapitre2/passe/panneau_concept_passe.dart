@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 import '../modeles/scenario_objet.dart';
 
 /// Affiche la notion débloquée dans un tiroir pour la dicter au joueur du Futur.
-class PanneauConceptPasse extends StatelessWidget {
+class PanneauConceptPasse extends ConsumerWidget {
   final int etape;
   final int totalEtapes;
   final ConceptObjet concept;
@@ -29,7 +31,7 @@ class PanneauConceptPasse extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DecoratedBox(
       decoration: const BoxDecoration(color: Color(0xE9000B0D)),
       child: Padding(
@@ -91,7 +93,10 @@ class PanneauConceptPasse extends StatelessWidget {
                 width: double.infinity,
                 height: 25 * scale,
                 child: OutlinedButton.icon(
-                  onPressed: onReessayerSync,
+                  onPressed: () {
+                    ref.read(audioServiceProvider).jouerBouton();
+                    onReessayerSync();
+                  },
                   icon: const Icon(Icons.refresh, size: 14),
                   label: Text(
                     'RÉESSAYER',
@@ -109,7 +114,10 @@ class PanneauConceptPasse extends StatelessWidget {
                   foregroundColor: Colors.black,
                   padding: EdgeInsets.symmetric(horizontal: 5 * scale),
                 ),
-                onPressed: onTransmettre,
+                onPressed: () {
+                  ref.read(audioServiceProvider).jouerBouton();
+                  onTransmettre();
+                },
                 child: SizedBox(
                   height: 22 * scale,
                   child: texteAjuste(

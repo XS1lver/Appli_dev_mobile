@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import 'ecran_zoom_machine.dart';
 
@@ -15,6 +16,18 @@ class EcranMachineFutur extends ConsumerStatefulWidget {
 }
 
 class _EcranMachineFuturState extends ConsumerState<EcranMachineFutur> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref
+            .read(audioServiceProvider)
+            .demarrerAmbiance(bruitFond: BruitFond.futur);
+      }
+    });
+  }
+
   void _zoomerSurPanneau(Widget ecranPanneau) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (context) => ecranPanneau));

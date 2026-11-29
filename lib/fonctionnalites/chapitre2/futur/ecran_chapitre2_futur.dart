@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 import '../modeles/scenario_objet.dart';
 import '../services/persistance_chapitre2.dart';
@@ -10,14 +12,15 @@ import '../widgets/panneau_fin_chapitre2.dart';
 import 'panneau_code_futur.dart';
 import 'panneau_configuration_futur.dart';
 
-class EcranChapitre2Futur extends StatefulWidget {
+class EcranChapitre2Futur extends ConsumerStatefulWidget {
   const EcranChapitre2Futur({super.key});
 
   @override
-  State<EcranChapitre2Futur> createState() => _EcranChapitre2FuturState();
+  ConsumerState<EcranChapitre2Futur> createState() =>
+      _EcranChapitre2FuturState();
 }
 
-class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
+class _EcranChapitre2FuturState extends ConsumerState<EcranChapitre2Futur> {
   static const double _imageWidth = 821;
   static const double _imageHeight = 1915;
   static const double _zoom = 1.7;
@@ -42,6 +45,13 @@ class _EcranChapitre2FuturState extends State<EcranChapitre2Futur> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref
+            .read(audioServiceProvider)
+            .demarrerAmbiance(bruitFond: BruitFond.futur);
+      }
+    });
     leaderboardService.enregistrerRouteEnCours('/chapitre2/futur');
     _chargerQuestions();
     _chargerProgression();

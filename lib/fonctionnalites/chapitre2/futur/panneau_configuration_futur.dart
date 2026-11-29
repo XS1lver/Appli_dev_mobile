@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 import '../modeles/scenario_objet.dart';
 
 /// Affiche la consigne et les choix de configuration d'un module objet.
-class PanneauConfigurationFutur extends StatelessWidget {
+class PanneauConfigurationFutur extends ConsumerWidget {
   final ConceptObjet concept;
   final String? message;
   final bool verificationEnCours;
@@ -21,7 +23,7 @@ class PanneauConfigurationFutur extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return DecoratedBox(
       decoration: const BoxDecoration(color: Color(0xEF001015)),
       child: Padding(
@@ -62,7 +64,10 @@ class PanneauConfigurationFutur extends StatelessWidget {
                           key: ValueKey('configuration-$index'),
                           onTap: verificationEnCours
                               ? null
-                              : () => onConfigurer(choix),
+                              : () {
+                                  ref.read(audioServiceProvider).jouerBouton();
+                                  onConfigurer(choix);
+                                },
                           child: Container(
                             width: double.infinity,
                             alignment: Alignment.centerLeft,

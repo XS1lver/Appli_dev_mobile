@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../modeles/scenario_chapitre1.dart';
 import '../services/chapitre1_service.dart';
+import '../../../partage/services/audio_service.dart';
 import '../../../partage/services/leaderboard_service.dart';
 import '../../../partage/widgets/chronometre.dart';
 import '../../../partage/widgets/ecran_crash_transition.dart';
 import 'donnees_manuel.dart';
 import 'pad_deverrouillage.dart';
 
-class EcranZoomMachine extends StatefulWidget {
+class EcranZoomMachine extends ConsumerStatefulWidget {
   const EcranZoomMachine({super.key});
 
   @override
-  State<EcranZoomMachine> createState() => _EcranZoomMachineState();
+  ConsumerState<EcranZoomMachine> createState() => _EcranZoomMachineState();
 }
 
-class _EcranZoomMachineState extends State<EcranZoomMachine> {
+class _EcranZoomMachineState extends ConsumerState<EcranZoomMachine> {
   static const double _imageWidth = 821;
   static const double _imageHeight = 1915;
   static const _cleDebut = 'ch1_futur_debut';
@@ -116,6 +118,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
   }
 
   void _changerPage(int direction) {
+    ref.read(audioServiceProvider).jouerBouton();
     final nouvellePage = (_page + direction).clamp(
       0,
       _donnees!.pagesManuel.length - 1,
@@ -201,6 +204,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () {
+                  ref.read(audioServiceProvider).jouerBouton();
                   setState(() {
                     _chargementTermine = false;
                     _erreurChargement = null;
@@ -293,7 +297,10 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                   alignment: Alignment.topLeft,
                   child: IconButton(
                     tooltip: 'Retour',
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      ref.read(audioServiceProvider).jouerBouton();
+                      Navigator.of(context).pop();
+                    },
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                   ),
                 ),
@@ -312,7 +319,10 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                   alignment: Alignment.topRight,
                   child: IconButton(
                     tooltip: 'Verrouiller à nouveau le manuel',
-                    onPressed: _reinitialiserManuel,
+                    onPressed: () {
+                      ref.read(audioServiceProvider).jouerBouton();
+                      _reinitialiserManuel();
+                    },
                     icon: const Icon(Icons.restart_alt, color: Colors.white),
                   ),
                 ),
@@ -371,6 +381,7 @@ class _EcranZoomMachineState extends State<EcranZoomMachine> {
                 padding: EdgeInsets.zero,
               ),
               onPressed: () {
+                ref.read(audioServiceProvider).jouerBouton();
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const EcranCrashTransition(

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../partage/services/audio_service.dart';
 import '../constantes_chapitre2.dart';
 
 /// Écran de fin de chapitre affichant le bilan, la synchronisation du score et
 /// le retour au menu principal.
-class PanneauFinChapitre2 extends StatelessWidget {
+class PanneauFinChapitre2 extends ConsumerWidget {
   final String titre;
   final String? sousTitre;
   final int nombreErreurs;
@@ -41,7 +43,7 @@ class PanneauFinChapitre2 extends StatelessWidget {
       : 'TEMPS NON SYNCHRONISÉ';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final compact = sousTitre != null;
     return DecoratedBox(
       decoration: BoxDecoration(color: couleurFond),
@@ -121,7 +123,10 @@ class PanneauFinChapitre2 extends StatelessWidget {
                 width: double.infinity,
                 height: 24 * scale,
                 child: OutlinedButton.icon(
-                  onPressed: onReessayerSync,
+                  onPressed: () {
+                    ref.read(audioServiceProvider).jouerBouton();
+                    onReessayerSync();
+                  },
                   icon: const Icon(Icons.refresh, size: 14),
                   label: Text(
                     'RÉESSAYER',
@@ -139,7 +144,12 @@ class PanneauFinChapitre2 extends StatelessWidget {
                   foregroundColor: Colors.black,
                   padding: EdgeInsets.zero,
                 ),
-                onPressed: scoreEnvoiTermine ? onRetourMenu : null,
+                onPressed: scoreEnvoiTermine
+                    ? () {
+                        ref.read(audioServiceProvider).jouerBouton();
+                        onRetourMenu();
+                      }
+                    : null,
                 child: Text(
                   'RETOUR AU MENU PRINCIPAL',
                   style: TextStyle(
